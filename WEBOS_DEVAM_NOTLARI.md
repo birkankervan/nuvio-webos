@@ -1,6 +1,6 @@
 # webOS devam kontrol noktası
 
-Güncelleme: 2026-11-23 — macOS IPTV planı Adım 1–6 + ekler (canlı eof yeniden bağlanma, çözünürlük etiketi, tam ekran canlı tampon) TAMAM; NuvioDesktop feat/macos-iptv → Dev merge 132ff119b, pushlandı (build + handoff/IPTV testleri geçti). Canlı yeniden bağlanma uzun izlemede test edilmedi. İki fork main dalında main-release-notes.yml var (main push → ön sürüm release + commit listesi). TV: 1.4.4 kurulu, ayrıntı WEBOS_IS_TAKIBI SYNC-05.
+Güncelleme: 2026-12-01 — SYNC-06: TV upstream 1.5.2 merge `3ba35c8c` → personal/merge/upstream-1.4.4 pushlandı, nuvio-lg-145'e kuruldu (Home CDP OK; IPTV/oynatıcı TV'de denenmedi). NuvioDesktop 0.1.40-alpha merge `1b82cafde` → personal/Dev pushlandı, /Applications/Nuvio.app 1.1.40 kurulu, açılıyor (IPTV/handoff elle denenmedi). personal/main iki repoda da ilerletilmedi (TV main ayrışık). Desktop ShelfComponents rozet değişikliği hâlâ commitsiz. Ayrıntı WEBOS_IS_TAKIBI SYNC-06.
 Önce [güncel plan](plans/2026-10-05-webos-nihai-mimari.md), sonra
 [iş panosu](WEBOS_IS_TAKIBI.md), ardından bu dosya okunur.
 
