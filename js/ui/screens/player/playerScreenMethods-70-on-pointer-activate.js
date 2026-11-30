@@ -234,8 +234,9 @@ export function createPlayerScreenMethods70() {
         return true;
       }
       if (this.isStartupErrorVisible()) {
-        if (this.navigateBackToStreamScreen()) {
-          return true;
+        const backResult = this.navigateBackToStreamScreen();
+        if (backResult) {
+          return backResult;
         }
         Router.back();
         return true;

@@ -1540,3 +1540,11 @@ Samsung'a 1.3.11 kurulmadı.
 - Doğrulama: 614/614 node test, test:perf 204/204, lint, prettier, package:webos OK. TV (nuvio-lg-145): Home, IPTV (son kanal + EPG + önizleme), sidebar->Home dönüşü OK; birkan etiketi yok.
 - Açık risk: fork'un eski boundedCache boyut testleri upstream testiyle değişti; sign-out cleanup ve player kanal paneli bu merge sonrası TV'de ayrıca denenmedi.
 - Sonraki adım: kullanıcı onayıyla merge commit + push (personal/merge/upstream-1.4.4).
+
+## SYNC-06 upstream 1.5.2 + NuvioDesktop 0.1.40-alpha (2026-11-30)
+
+- Kullanıcı isteği: yeni sürümleri al, TV + Mac güncelle, pushla. Sahip: root (tek ajan).
+- TV: merge/upstream-1.4.4 (1.4.9) ← tag 1.5.2 (252 commit). Desktop: Dev (0.1.39-alpha) ← tag 0.1.40-alpha; Desktop'taki commitsiz ShelfComponents.kt rozet değişikliği korunuyor.
+- TV merge çözümleri: package.json upstream test listesi + fork install:macos; CSS poster frame fork 60ms token, diğer focus transition'ları upstream (repaint yok); Home-05 başlık bloğu upstream konumuna taşındı + registerHomeDomNodes; Home-14 import birleşimi; Home-17 upstream park mantığı + ilk mounted node ölçümü (data window); Home-19 upstream pace window + data window/virtualizer sync pace dalında da rAF ile sürüyor; Player-21 upstream try gövdesi + IPTV Back → iptv; Player-73 iki taraf birleşik.
+- 3 upstream testine fork stub/regex (cancelDataHomePagination, focus ring token). npm test zinciri + test:perf 280/280 OK (bir zamanlama testi Mac askıdayken patladı, tek başına 8/8). package:webos 1.5.2 → nuvio-lg-145 kuruldu, açıldı; CDP: Home 4 satır, hero, odak, dikey kaydırma sonrası görünen satırlar dolu, birkan yok. IPTV/oynatıcı bu turda TV'de denenmedi.
+- Desktop: 3 conflict (MainTabs IPTV sekmesi upstream needsFloatingNavigationItems içine, PlayerScreenRuntimeUi Usenet first-frame + canlı eof reload, controls.js endSourceCenter + clearPendingCustomSubtitleStyling). androidApp: SDK yoksa Usenet Android kablolaması atlanıyor (runCatching). NativePlayerController handoff `eventSinkFor(pending)` (upstream eventSink alanını kaldırdı).
