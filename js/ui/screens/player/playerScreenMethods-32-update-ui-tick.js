@@ -10,6 +10,12 @@ import { videoResolutionLabel } from "../../../core/player/videoResolutionLabel.
 // progress events). Each used to run a full UI tick. Coalesce them to one tick
 // per interval; the heartbeat still guarantees a tick every second. Issue #1208.
 const UI_TICK_MIN_INTERVAL_MS = 250;
+// Debounce delay before committing FF/RW / quick-seek previews that do not
+// commit on keyup. The initial press waits past standard ~500-600 ms TV / CEC
+// key-repeat delays so holding or multi-tapping coalesces into one seek; once
+// repeat events are firing, releasing commits much faster.
+const SEEK_PREVIEW_COMMIT_DELAY_MS = 650;
+const SEEK_PREVIEW_REPEAT_COMMIT_DELAY_MS = 250;
 
 function uiTickNow() {
   return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
@@ -304,16 +310,19 @@ export function createPlayerScreenMethods32() {
         clearTimeout(this.seekCommitTimer);
         this.seekCommitTimer = null;
       } else {
-        this.scheduleSeekPreviewCommit();
+        this.scheduleSeekPreviewCommit(isRepeat ? SEEK_PREVIEW_REPEAT_COMMIT_DELAY_MS : SEEK_PREVIEW_COMMIT_DELAY_MS);
       }
     },
-    scheduleSeekPreviewCommit() {
+    scheduleSeekPreviewCommit(delayMs = SEEK_PREVIEW_COMMIT_DELAY_MS) {
       if (this.seekCommitTimer) {
         clearTimeout(this.seekCommitTimer);
       }
+      const numericDelayMs = delayMs === null || delayMs === "" || typeof delayMs === "boolean" ? Number.NaN : Number(delayMs);
+      const normalizedDelayMs = Number.isFinite(numericDelayMs) && numericDelayMs >= 0 ? numericDelayMs : SEEK_PREVIEW_COMMIT_DELAY_MS;
       this.seekCommitTimer = setTimeout(() => {
+        this.seekCommitTimer = null;
         this.commitSeekPreview();
-      }, 1000);
+      }, normalizedDelayMs);
     },
     commitSeekPreview() {
       if (this.isLivePlayback()) {
@@ -329,7 +338,10 @@ export function createPlayerScreenMethods32() {
       // Keep the preview target instead of dropping a released-key command.
       if (this.seekPreviewSeconds != null && PlayerController.avplaySeekInFlight) {
         clearTimeout(this.seekCommitTimer);
-        this.seekCommitTimer = setTimeout(() => this.commitSeekPreview(), 100);
+        this.seekCommitTimer = setTimeout(() => {
+          this.seekCommitTimer = null;
+          this.commitSeekPreview();
+        }, 100);
         return;
       }
 
@@ -418,7 +430,17 @@ export function createPlayerScreenMethods32() {
     togglePauseLocally({ focusControls = true, preserveProgressFocus = false } = {}) {
       if (this.getPlaybackControlPaused()) {
         this.dismissPauseOverlay();
-        PlayerController.resume();
+        const resumed = PlayerController.resume();
+        if (resumed === false) {
+          this.paused = !this.tizenAvPlayConnectionRetryTimer;
+          this.updateMediaSessionPlaybackState();
+          this.setControlsVisible(true, { focus: focusControls && !preserveProgressFocus });
+          if (preserveProgressFocus) {
+            this.controlFocusZone = "progress";
+          }
+          this.renderControlButtons();
+          return;
+        }
         this.paused = false;
         this.updateMediaSessionPlaybackState();
         this.setControlsVisible(true, { focus: false });

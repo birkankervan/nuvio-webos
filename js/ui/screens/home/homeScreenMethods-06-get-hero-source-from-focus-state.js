@@ -218,8 +218,15 @@ export function createHomeScreenMethods06() {
         return true;
       }
       this.prepareHomeRowsForRestore(state);
+      const tracksByKey = new Map();
+      Array.from(this.container?.querySelectorAll("[data-track-row-key]") || []).forEach((track) => {
+        const key = String(track?.dataset?.trackRowKey || "");
+        if (key && !tracksByKey.has(key)) {
+          tracksByKey.set(key, track);
+        }
+      });
       Object.entries(state.trackStates || {}).forEach(([rowKey, scrollLeft]) => {
-        const track = this.container?.querySelector(`[data-track-row-key="${rowKey}"]`);
+        const track = tracksByKey.get(String(rowKey || ""));
         if (track) {
           track.scrollLeft = Number(scrollLeft || 0);
         }
@@ -262,7 +269,9 @@ export function createHomeScreenMethods06() {
       const itemId = String(pending.itemId || "");
       if (this.homeDataWindow) {
         const row = this.homeDataWindow.rowByKey.get(rowKey)?.row;
-        const logicalIndex = row?.items.findIndex(item => item.itemId === itemId || (!itemId && item.itemIndex === Number(pending.index || 0)));
+        const logicalIndex = row?.items.findIndex(
+          (item) => item.itemId === itemId || (!itemId && item.itemIndex === Number(pending.index || 0))
+        );
         return row ? this.getDataHomeTarget(rowKey, logicalIndex >= 0 ? logicalIndex : 0, itemId ? { itemId } : null) : null;
       }
       const rowSection = rowKey

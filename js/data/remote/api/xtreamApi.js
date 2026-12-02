@@ -94,25 +94,40 @@ function normalizeMedia(raw, idKey, mapItem, limit) {
     if (!/^[\w-]+$/.test(id) || seen.has(id)) continue;
     seen.add(id);
     if (seen.size > limit) throw new IptvError("too_large");
-    items.push({ id, name: text(item.name) || id, categoryId: text(item.category_id), ...mapItem(item) });
+    items.push({
+      id,
+      name: text(item.name) || id,
+      categoryId: text(item.category_id),
+      ...mapItem(item)
+    });
   }
   return items;
 }
 
 export function normalizeVodStreams(raw, { limit = XTREAM_MAX_VOD } = {}) {
-  return normalizeMedia(raw, "stream_id", (item) => ({
-    ext: extOrDefault(item.container_extension),
-    rating: numberOrNull(item.rating),
-    added: Number(item.added) || 0,
-    poster: posterUrl(item.stream_icon)
-  }), limit);
+  return normalizeMedia(
+    raw,
+    "stream_id",
+    (item) => ({
+      ext: extOrDefault(item.container_extension),
+      rating: numberOrNull(item.rating),
+      added: Number(item.added) || 0,
+      poster: posterUrl(item.stream_icon)
+    }),
+    limit
+  );
 }
 
 export function normalizeSeries(raw, { limit = XTREAM_MAX_VOD } = {}) {
-  return normalizeMedia(raw, "series_id", (item) => ({
-    rating: numberOrNull(item.rating),
-    poster: posterUrl(item.cover)
-  }), limit);
+  return normalizeMedia(
+    raw,
+    "series_id",
+    (item) => ({
+      rating: numberOrNull(item.rating),
+      poster: posterUrl(item.cover)
+    }),
+    limit
+  );
 }
 
 const firstOf = (value) => (Array.isArray(value) ? value[0] : value);
@@ -127,6 +142,8 @@ export function normalizeVodInfo(raw) {
     cast: text(info.cast ?? info.actors),
     director: text(info.director),
     releaseDate: text(info.releasedate ?? info.release_date),
+    country: text(info.country),
+    age: text(info.age || info.mpaa_rating || info.mpaa),
     rating: numberOrNull(info.rating),
     durationSecs: Number(info.duration_secs) || 0,
     poster: posterUrl(info.movie_image ?? info.cover_big),
@@ -180,12 +197,43 @@ export function normalizeSeriesInfo(raw) {
       genre: text(info.genre),
       cast: text(info.cast),
       releaseDate: text(info.releaseDate ?? info.releasedate),
+      country: text(info.country),
+      age: text(info.age || info.mpaa_rating || info.mpaa),
+      runTime: Number(info.episode_run_time) || 0,
       rating: numberOrNull(info.rating),
       poster: posterUrl(info.cover),
       backdrop: httpUrlOrEmpty(firstOf(info.backdrop_path))
     },
     seasons
   };
+}
+
+// Xtream sends EPG title/description base64-encoded; plain text is kept as is.
+function decodeEpgText(value) {
+  const text = String(value ?? "").trim();
+  if (!text || text.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) return text;
+  try {
+    const binary = atob(text);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim();
+  } catch {
+    return text;
+  }
+}
+
+export function normalizeShortEpg(raw, { limit = 2 } = {}) {
+  const list = Array.isArray(raw?.epg_listings) ? raw.epg_listings : [];
+  const toMs = (ts) => (Number(ts) > 0 ? Number(ts) * 1000 : 0);
+  return list
+    .map((item) => ({
+      title: decodeEpgText(item?.title),
+      description: decodeEpgText(item?.description),
+      startMs: toMs(item?.start_timestamp),
+      endMs: toMs(item?.stop_timestamp)
+    }))
+    .filter((item) => item.title)
+    .sort((a, b) => a.startMs - b.startMs)
+    .slice(0, limit);
 }
 
 export function normalizeAccount(raw, now = Date.now()) {
@@ -216,7 +264,9 @@ export function resolvePlaybackUrl(source, channel, allowedFormats) {
   if (!source || !channel || channel.sourceId !== source.id) {
     throw new IptvError("bad_response");
   }
-  const formats = (allowedFormats ?? source.lastAccount?.allowedFormats ?? []).map((format) => text(format).toLowerCase());
+  const formats = (allowedFormats ?? source.lastAccount?.allowedFormats ?? []).map((format) =>
+    text(format).toLowerCase()
+  );
   // HLS by default: webOS plays a progressive live .ts as a finite file and
   // fires "ended" after a few seconds. Use ts only when the account has no HLS.
   const ext = formats.length && !formats.includes("m3u8") && formats.includes("ts") ? "ts" : "m3u8";
@@ -333,7 +383,8 @@ async function requestJson(source, params, options = {}) {
     try {
       return await requestOnce(source, params, options);
     } catch (error) {
-      const retryable = error.code === "timeout" || (error.code === "network" && error.status >= 500);
+      const retryable =
+        error.code === "timeout" || (error.code === "network" && error.status >= 500);
       if (!retryable || attempt >= delays.length) throw error;
       await waitMs(delays[attempt], options.signal);
     }
@@ -364,27 +415,51 @@ export const XtreamApi = {
   },
 
   async getVodCategories(source, options = {}) {
-    return normalizeCategories(await requestJson(source, { action: "get_vod_categories" }, options));
+    return normalizeCategories(
+      await requestJson(source, { action: "get_vod_categories" }, options)
+    );
   },
 
   async getVodStreams(source, options = {}) {
-    return normalizeVodStreams(await requestJson(source, withCategory("get_vod_streams", options.categoryId), options));
+    return normalizeVodStreams(
+      await requestJson(source, withCategory("get_vod_streams", options.categoryId), options)
+    );
   },
 
   async getSeriesCategories(source, options = {}) {
-    return normalizeCategories(await requestJson(source, { action: "get_series_categories" }, options));
+    return normalizeCategories(
+      await requestJson(source, { action: "get_series_categories" }, options)
+    );
   },
 
   async getSeries(source, options = {}) {
-    return normalizeSeries(await requestJson(source, withCategory("get_series", options.categoryId), options));
+    return normalizeSeries(
+      await requestJson(source, withCategory("get_series", options.categoryId), options)
+    );
   },
 
   async getVodInfo(source, vodId, options = {}) {
-    return normalizeVodInfo(await requestJson(source, { action: "get_vod_info", vod_id: String(vodId) }, options));
+    return normalizeVodInfo(
+      await requestJson(source, { action: "get_vod_info", vod_id: String(vodId) }, options)
+    );
   },
 
   async getSeriesInfo(source, seriesId, options = {}) {
-    return normalizeSeriesInfo(await requestJson(source, { action: "get_series_info", series_id: String(seriesId) }, options));
+    return normalizeSeriesInfo(
+      await requestJson(source, { action: "get_series_info", series_id: String(seriesId) }, options)
+    );
+  },
+
+  async shortEpg(source, streamId, options = {}) {
+    const limit = options.limit ?? 2;
+    return normalizeShortEpg(
+      await requestJson(
+        source,
+        { action: "get_short_epg", stream_id: String(streamId), limit: String(limit) },
+        options
+      ),
+      { limit }
+    );
   },
 
   resolvePlaybackUrl,

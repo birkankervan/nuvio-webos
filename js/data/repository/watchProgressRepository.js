@@ -31,6 +31,7 @@ import {
 } from "./traktActivityRefreshState.js";
 import { watchedItemIdentityValues, watchedItemsShareIdentity } from "./watchedIdentity.js";
 import { mapWithConcurrency } from "../../core/network/mapWithConcurrency.js";
+import { BoundedCache } from "../../core/util/boundedCache.js";
 import { getSyncBackoffRemainingMs } from "../../core/sync/syncBackoffPolicy.js";
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
 import {
@@ -326,28 +327,31 @@ function filterForSelectedContinueWatchingSource(items = []) {
   );
 }
 
-function deduplicateInProgress(items = [], recentLimit = 300) {
-  const seenContentIds = new Set();
+export function deduplicateInProgress(items = [], recentLimit = 300) {
+  const seenSeriesIds = new Set();
+  const seenMovieIds = new Set();
 
   return (
     (Array.isArray(items) ? items : [])
       .slice()
       .sort((left, right) => Number(right.updatedAt || 0) - Number(left.updatedAt || 0))
       .filter((item) => {
-        if (!isSeriesType(item?.contentType)) {
+        // Cloud progress is one card per file, not one per catalog title.
+        if (isCloudProgressItem(item)) {
           return true;
         }
+        const seenIds = isSeriesType(item?.contentType) ? seenSeriesIds : seenMovieIds;
 
         const identities = Array.from(watchedItemIdentityValues(item))
           .map((value) => value.toLowerCase())
           .filter(Boolean);
-        if (!identities.length || identities.some((identity) => seenContentIds.has(identity))) {
+        if (!identities.length || identities.some((identity) => seenIds.has(identity))) {
           return false;
         }
-        identities.forEach((identity) => seenContentIds.add(identity));
+        identities.forEach((identity) => seenIds.add(identity));
         return true;
       })
-      // Apply the recent-item budget after choosing one state per series.
+      // Apply the recent-item budget after choosing one state per title.
       // A batch of completed episodes must not displace other titles.
       .slice(0, recentLimit)
       // Check eligibility after selecting the newest episode, so an older
@@ -763,7 +767,7 @@ async function fetchSimklProgressSnapshot() {
 }
 
 // Cache for enriched metadata (5-minute TTL)
-const enrichedMetaCache = new Map();
+const enrichedMetaCache = new BoundedCache(200);
 const ENRICHED_META_CACHE_TTL_MS = 5 * 60 * 1000;
 
 function progressMetadataTypeCandidates(contentType) {
@@ -809,6 +813,9 @@ async function batchEnrichProgressItems(items) {
     const now = Date.now();
     const cached = enrichedMetaCache.get(cacheKey);
     let meta = cached && now - cached.timestamp < ENRICHED_META_CACHE_TTL_MS ? cached.meta : null;
+    if (cached && !meta) {
+      enrichedMetaCache.delete(cacheKey);
+    }
     if (!meta) {
       let flight = progressMetadataFlights.get(key);
       if (!flight) {

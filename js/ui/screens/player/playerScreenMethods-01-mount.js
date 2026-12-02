@@ -2,6 +2,8 @@ import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServ
 import { loadPlayerShuffleWatched } from "./playerEpisodeShuffle.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { sourceFallbackKey } from "../../../core/player/sourceFallback.js";
+import { PluginRuntime } from "../../../core/player/pluginRuntime.js";
+import { suspendIdleArtworkWorkers, suspendIdleHomeArtworkWorkers } from "../../images/tvPosterRescaler.js";
 /* global __NUVIO_APP_VERSION__ */
 import * as internals from "./playerScreenContext.js";
 import { initializePlayerMountState } from "./playerMountStateInitialization.js";
@@ -52,6 +54,14 @@ export function createPlayerScreenMethods01() {
       }
     },
     async mount(params = {}, navigationContext = {}) {
+      // Android starts playback with only the decoder alive. On the web the
+      // retained Home artwork and the plugin runtime keep JS workers parked,
+      // and each plugin worker holds its QuickJS WASM until its idle TTL
+      // expires, so hand that memory back before the TV allocates the video
+      // buffer. Artwork the retained Home DOM is still painting stays valid.
+      PluginRuntime.dropIdleWorkers();
+      suspendIdleHomeArtworkWorkers();
+      suspendIdleArtworkWorkers();
       PlayerController.currentPlaybackIsLive = false;
       streamRepository.setLocalPluginSearchPaused(false);
       this.container = document.getElementById("player");
@@ -59,6 +69,7 @@ export function createPlayerScreenMethods01() {
       this.container.classList.toggle("player-platform-webos", Environment.isWebOS());
       const mountToken = Number(this.playerMountToken || 0) + 1;
       this.playerMountToken = mountToken;
+      this.playerMountStartedAt = Date.now();
       this.shuffleNextCache = null;
       this.shuffleRemoteWatched = new Set();
       this.playerRouteActive = true;
@@ -127,7 +138,14 @@ export function createPlayerScreenMethods01() {
         void ensureWebOsImageProxyReady();
       }
 
-      this.aspectModes = ASPECT_MODE_DEFINITIONS.map((definition) => ({
+      // TV players only scale the picture safely without zooming the element:
+      // a zoom also enlarges or pushes off screen the cues the engine draws.
+      // Samsung documents letter-box and full-screen only; LG offers web apps no
+      // picture format at all (object-fit is ignored there).
+      const platformAspectModes = Environment.isWebOS() ? ["ORIGINAL"] : Environment.isTizen() ? ["ORIGINAL", "STRETCH"] : null;
+      this.aspectModes = ASPECT_MODE_DEFINITIONS.filter(
+        (definition) => !platformAspectModes || platformAspectModes.includes(definition.id)
+      ).map((definition) => ({
         ...definition,
         label: t(definition.labelKey, {}, definition.fallbackLabel)
       }));
@@ -260,6 +278,7 @@ export function createPlayerScreenMethods01() {
         if (!this.currentEngineFsStream) {
           this.prefetchTizenEmbeddedAudioTracks(initialStreamUrl, sourceCandidate);
         }
+        this.scheduleSourceStartupTimeout?.();
         const playbackStartPromise = this.startPlayerControllerPlayback(
           this.activePlaybackUrl,
           this.buildPlaybackContext(sourceCandidate),

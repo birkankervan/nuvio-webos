@@ -51,6 +51,7 @@ export function createHomeScreenMethods21() {
     catalogShouldShowOnHome,
     catalogSkipStep,
     catalogSupportsExtra,
+    selectHomeCatalogDescriptorsToLoad,
     getSidebarProfileState,
     CW_MAX_VISIBLE_ITEMS,
     HOME_ADDON_MANIFEST_TIMEOUT_MS,
@@ -91,8 +92,8 @@ export function createHomeScreenMethods21() {
         }
         this.watchedItems = Array.isArray(watchedItems) ? watchedItems : [];
         const nextWatchedTitleIds = buildWatchedTitleIdSet(this.watchedItems);
-        const watchedTitlesChanged = nextWatchedTitleIds.size !== this.watchedTitleIds?.size ||
-          [...nextWatchedTitleIds].some((id) => !this.watchedTitleIds?.has(id));
+        const watchedTitlesChanged =
+          nextWatchedTitleIds.size !== this.watchedTitleIds?.size || [...nextWatchedTitleIds].some((id) => !this.watchedTitleIds?.has(id));
         this.watchedTitleIds = nextWatchedTitleIds;
         if (watchedTitlesChanged) this.requestBackgroundRender({ invalidateMountedCatalogCards: true });
         void this.refreshWatchedTitleState({ token });
@@ -211,9 +212,13 @@ export function createHomeScreenMethods21() {
       });
       this.homeCatalogSnapshotKey = homeCatalogSnapshotKey;
 
+      // Disabled rows are dropped by sortAndFilterRows anyway. Skip them here
+      // and follow the saved Home order, so the first batch holds the rows the
+      // user sees first.
+      const homeCatalogDescriptors = selectHomeCatalogDescriptorsToLoad(uniqueCatalogDescriptors, HomeCatalogStore.get());
       const initialCatalogLoad = this.getInitialCatalogLoadCount();
-      const initialDescriptors = uniqueCatalogDescriptors.slice(0, initialCatalogLoad);
-      const deferredDescriptors = uniqueCatalogDescriptors.slice(initialCatalogLoad);
+      const initialDescriptors = homeCatalogDescriptors.slice(0, initialCatalogLoad);
+      const deferredDescriptors = homeCatalogDescriptors.slice(initialCatalogLoad);
 
       const progressiveInitialRows = new Map();
       const initialRowsPromise = this.fetchCatalogRows(initialDescriptors, {
@@ -311,11 +316,17 @@ export function createHomeScreenMethods21() {
       const dataHomeDirtyRows = new Set(initialRows.map((row) => String(row?.homeCatalogKey || "")).filter(Boolean));
       const currentHomeRowOrder = (this.rows || []).map((row) => String(row?.homeCatalogKey || "")).filter(Boolean);
       const currentHomeRowKeys = new Set(currentHomeRowOrder);
-      previousHomeRowKeys.forEach((key) => { if (!currentHomeRowKeys.has(key)) dataHomeDirtyRows.add(key); });
+      previousHomeRowKeys.forEach((key) => {
+        if (!currentHomeRowKeys.has(key)) dataHomeDirtyRows.add(key);
+      });
       const previousRowIndex = new Map(previousHomeRowOrder.map((key, index) => [key, index]));
-      currentHomeRowOrder.forEach((key, index) => { if (previousRowIndex.has(key) && previousRowIndex.get(key) !== index) dataHomeDirtyRows.add(key); });
-      if (background) (this.rows || []).filter((row) => row?.rowKind === "collection")
-        .forEach((row) => dataHomeDirtyRows.add(String(row.homeCatalogKey || "")));
+      currentHomeRowOrder.forEach((key, index) => {
+        if (previousRowIndex.has(key) && previousRowIndex.get(key) !== index) dataHomeDirtyRows.add(key);
+      });
+      if (background)
+        (this.rows || [])
+          .filter((row) => row?.rowKind === "collection")
+          .forEach((row) => dataHomeDirtyRows.add(String(row.homeCatalogKey || "")));
       persistHomeCatalogSnapshot(this, token);
       if (preserveContinueWatching) {
         this.continueWatchingLoading = false;
@@ -367,7 +378,12 @@ export function createHomeScreenMethods21() {
         this.loadedHomeRouteInputSignature = routeInputSignature;
       }
       if (background) {
-        this.requestBackgroundRender({ dirtyRows: dataHomeDirtyRows, continueWatching: preserveContinueWatching, hero: true, full: profileChanged });
+        this.requestBackgroundRender({
+          dirtyRows: dataHomeDirtyRows,
+          continueWatching: preserveContinueWatching,
+          hero: true,
+          full: profileChanged
+        });
       } else {
         this.render();
       }
@@ -430,7 +446,10 @@ export function createHomeScreenMethods21() {
             }
             void this.refreshWatchedTitleState({ token });
             persistHomeCatalogSnapshot(this, token, { force: true });
-            this.requestBackgroundRender({ dirtyRows: extraRows.map((row) => String(row?.homeCatalogKey || "")).filter(Boolean), hero: true });
+            this.requestBackgroundRender({
+              dirtyRows: extraRows.map((row) => String(row?.homeCatalogKey || "")).filter(Boolean),
+              hero: true
+            });
             this.retryPendingCatalogRows();
           })
           .catch((error) => {

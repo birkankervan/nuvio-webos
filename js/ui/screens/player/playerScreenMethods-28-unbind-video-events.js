@@ -73,7 +73,7 @@ export function createPlayerScreenMethods28() {
       base.push({
         action: "source",
         icon: "assets/icons/ic_player_source.svg",
-        title: t("sources_title", {}, "Sources")
+        title: this.isIptvLivePlayback?.() ? t("player_channels_title", {}, "Channels") : t("sources_title", {}, "Sources")
       });
 
       if (Array.isArray(uiState.episodesAll) && uiState.episodesAll.length) {
@@ -117,11 +117,16 @@ export function createPlayerScreenMethods28() {
               }
             ]
           : []),
-        {
-          action: "aspect",
-          icon: "assets/icons/ic_player_aspect_ratio.svg",
-          title: t("player_more_aspect_ratio", {}, "Aspect Ratio")
-        },
+        // Hidden where the platform offers a single mode (webOS: fit only).
+        ...((this.aspectModes?.length ?? 2) < 2
+          ? []
+          : [
+              {
+                action: "aspect",
+                icon: "assets/icons/ic_player_aspect_ratio.svg",
+                title: t("player_more_aspect_ratio", {}, "Aspect Ratio")
+              }
+            ]),
         { action: "streamInfo", label: "ⓘ", title: t("cd_stream_info", {}, "Stream info") },
         { action: "backFromMore", label: "<", title: t("player_go_back", {}, "Back") }
       ];
@@ -296,6 +301,7 @@ export function createPlayerScreenMethods28() {
         this.audioDialogVisible ||
         this.sourcesPanelVisible ||
         this.chaptersPanelVisible ||
+        this.channelsPanelVisible ||
         this.episodePanelVisible ||
         this.speedDialogVisible ||
         Boolean(this.partyPanelVisible)

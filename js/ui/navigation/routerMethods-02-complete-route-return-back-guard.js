@@ -17,7 +17,8 @@ export function createRouterMethods02() {
     WEBOS_RESUME_ROUTE_TTL_MS,
     TIZEN_ROUTE_RETURN_BACK_GUARD_MS,
     WEBOS_NON_RESTORABLE_ROUTES,
-    getStackEntryRoute
+    getStackEntryRoute,
+    getStackEntryParams
   } = internals;
 
   return {
@@ -129,11 +130,17 @@ export function createRouterMethods02() {
       }
       const navigationStart = ROUTER_PERF_DEBUG ? routerPerfNow() : 0;
 
+      this.cancelPendingHistoryBackFallback?.();
+      // An explicit navigation supersedes any history traversal that has not
+      // completed yet, so its watchdog must not replay the old destination.
+      this.cancelPendingNavigationFallback?.();
+      this.pendingHistoryReturn = null;
+      this.pendingPostPlayNavigation = null;
+
       const fromHistory = Boolean(options?.fromHistory);
       const skipStackPush = Boolean(options?.skipStackPush);
       const replaceHistory = Boolean(options?.replaceHistory);
       const targetParams = params || {};
-      const routeReturnBackGuardNavigationId = this.beginRouteReturnBackGuard(options?.isBackNavigation);
 
       let Screen = this.routes[routeName];
 
@@ -142,7 +149,7 @@ export function createRouterMethods02() {
         return;
       }
 
-      const requestId = this.navigationRequestId = (this.navigationRequestId || 0) + 1;
+      const requestId = (this.navigationRequestId = (this.navigationRequestId || 0) + 1);
       if (Screen.load) {
         try {
           Screen = await Screen.load();
@@ -154,6 +161,8 @@ export function createRouterMethods02() {
         this.routes[routeName] = Screen;
       }
 
+      const routeReturnBackGuardNavigationId = this.beginRouteReturnBackGuard(options?.isBackNavigation);
+
       const bootGuard = globalThis.NuvioBootGuard;
       if (bootGuard && typeof bootGuard.stage === "function") {
         bootGuard.stage(`Opening ${routeName} screen`);
@@ -162,39 +171,39 @@ export function createRouterMethods02() {
       // Cleanup current
       const previousRoute = this.current;
       const shouldSkipPush = skipStackPush || NON_BACKSTACK_ROUTES.has(previousRoute);
-      if (this.current && this.current !== routeName) {
-        this.captureCurrentRouteState();
-        this.routes[this.current].cleanup?.();
-        if (!shouldSkipPush) {
-          this.stack.push({
-            route: this.current,
-            params: this.currentParams || {}
-          });
-        }
-      } else if (this.current === routeName) {
-        this.captureCurrentRouteState();
-        this.routes[this.current].cleanup?.();
-      }
-
-      // Android recreates Search when entering profile selection; keep only same-session snapshots.
-      if (routeName === "profileSelection" && String(targetParams.mode || "selection").toLowerCase() !== "management") {
-        RouteStateStore.clear("route:search");
-      }
-
-      this.current = routeName;
-      this.currentParams = targetParams;
-      const navigationContext = this.resolveNavigationContext(routeName, this.currentParams, {
-        ...options,
-        previousRoute
-      });
-
-      this.pendingMountParams = targetParams;
       try {
+        if (this.current && this.current !== routeName) {
+          this.captureCurrentRouteState();
+          this.routes[this.current].cleanup?.();
+          if (!shouldSkipPush) {
+            this.stack.push({
+              route: this.current,
+              params: this.currentParams || {}
+            });
+          }
+        } else if (this.current === routeName) {
+          this.captureCurrentRouteState();
+          this.routes[this.current].cleanup?.();
+        }
+
+        // Android recreates Search when entering profile selection; keep only same-session snapshots.
+        if (routeName === "profileSelection" && String(targetParams.mode || "selection").toLowerCase() !== "management") {
+          RouteStateStore.clear("route:search");
+        }
+
+        this.current = routeName;
+        this.currentParams = targetParams;
+        const navigationContext = this.resolveNavigationContext(routeName, this.currentParams, {
+          ...options,
+          previousRoute
+        });
+
+        this.pendingMountParams = targetParams;
         await Screen.mount(this.currentParams, navigationContext);
       } finally {
         if (this.pendingMountParams === targetParams) this.pendingMountParams = null;
+        this.completeRouteReturnBackGuard(routeReturnBackGuardNavigationId);
       }
-      this.completeRouteReturnBackGuard(routeReturnBackGuardNavigationId);
       logRouterPerf("navigate", {
         ms: Number((routerPerfNow() - navigationStart).toFixed(2)),
         route: routeName,
@@ -224,8 +233,7 @@ export function createRouterMethods02() {
           params: this.currentParams,
           // Same-route replace (IPTV CH+/CH- zap) keeps the entry's real predecessor,
           // otherwise popToExistingRoute() sees "player" and refuses the history pop.
-          previousRoute:
-            (replaceHistory && previousRoute === routeName ? window.history.state?.previousRoute : previousRoute) || null
+          previousRoute: (replaceHistory && previousRoute === routeName ? window.history.state?.previousRoute : previousRoute) || null
         };
         if (!this.historyInitialized) {
           if (Platform.isWebOS() && this.current !== "home" && !NON_BACKSTACK_ROUTES.has(this.current)) {
@@ -303,12 +311,18 @@ export function createRouterMethods02() {
           options: { ...navigateOptions, replaceHistory: false },
           sourceRoute: "player",
           expectedRoute: getStackEntryRoute(this.stack[this.stack.length - 1]),
+          // Kept so the lost-traversal fallback can rebuild the retained root's
+          // entry without depending on the browser having moved.
+          expectedParams: getStackEntryParams(this.stack[this.stack.length - 1]),
           requestedAt: Date.now()
         };
+        const pending = this.pendingPostPlayNavigation;
         try {
           window.history.go(-historySteps);
+          this.armPendingNavigationFallback?.(pending, "postPlay");
           return true;
         } catch (error) {
+          this.cancelPendingNavigationFallback?.();
           this.pendingPostPlayNavigation = null;
           console.warn("Failed to compact post-play browser history", error);
         }
@@ -318,6 +332,7 @@ export function createRouterMethods02() {
       return true;
     },
     async consumePendingPostPlayNavigation(state = null) {
+      this.cancelPendingNavigationFallback?.();
       const pending = this.pendingPostPlayNavigation;
       if (!pending) {
         return false;

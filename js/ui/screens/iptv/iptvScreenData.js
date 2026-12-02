@@ -10,15 +10,20 @@ import {
   pickFavorites,
   searchChannels
 } from "./iptvChannelFilter.js";
-import { TAB_LIVE, TAB_MOVIES, TAB_SERIES, ZONE, resolveFocusIndex } from "./iptvNavigation.js";
+import { isSeparatorName } from "./iptvCards.js";
+import {
+  TAB_LIVE,
+  TAB_MOVIES,
+  TAB_SERIES,
+  ZONE,
+  nearestSelectable,
+  resolveFocusIndex
+} from "./iptvNavigation.js";
 import { iptvErrorMessage } from "./iptvFormLogic.js";
 import { t } from "./iptvText.js";
 
 const CATALOG_STALE_MS = 24 * 60 * 60 * 1000;
 const DELETE_CONFIRM_MS = 4000;
-
-// Route-state safe snapshot of a list item (no URLs, no credentials).
-const pickListItem = ({ id, name, poster, ext, rating }) => ({ id, name, poster, ext, rating });
 
 // Data side of the channel screen: catalog loading, views (category / all /
 // favorites), search, favorites, source actions and playback hand-off.
@@ -70,7 +75,10 @@ export const iptvDataMethods = {
     this.entries = buildCategoryEntries({
       categories: catalog.categories,
       mode: catalog.mode,
-      labels: { all: t("iptv_category_all", "All"), favorites: t("iptv_category_favorites", "Favorites") }
+      labels: {
+        all: t("iptv_category_all", "All"),
+        favorites: t("iptv_category_favorites", "Favorites")
+      }
     });
     const wanted = restore?.viewKey;
     const viewKey = this.entries.some((entry) => entry.key === wanted)
@@ -93,7 +101,8 @@ export const iptvDataMethods = {
       scroll: restore?.channelScroll || 0
     });
     // A tab switch keeps the focus on the tab buttons.
-    if (!restore && !this.keepZone) this.focus.zone = this.channels.length || this.statusAction ? ZONE.GRID : ZONE.HEADER;
+    if (!restore && !this.keepZone)
+      this.focus.zone = this.channels.length || this.statusAction ? ZONE.GRID : ZONE.HEADER;
     this.keepZone = false;
     this.applyFocus();
   },
@@ -107,33 +116,29 @@ export const iptvDataMethods = {
     const retry = () => this.loadVodTab({ restore });
     this.setStatus("loading");
     try {
-      const fetchCategories = movies ? IptvRepository.getVodCategories : IptvRepository.getSeriesCategories;
+      const fetchCategories = movies
+        ? IptvRepository.getVodCategories
+        : IptvRepository.getSeriesCategories;
       const categories = await fetchCategories(this.source.id, { signal: controller.signal });
       if (run !== this.loadRun) return;
       this.entries = [
         { key: VIEW_ALL, name: t("iptv_category_all", "All") },
-        ...categories.map((category) => ({ key: categoryViewKey(category.id), name: category.name, categoryId: category.id }))
+        ...categories.map((category) => ({
+          key: categoryViewKey(category.id),
+          name: category.name,
+          categoryId: category.id
+        }))
       ];
       const wanted = restore?.viewKey;
-      const viewKey = this.entries.some((entry) => entry.key === wanted) ? wanted : (this.entries[1] || this.entries[0]).key;
+      const viewKey = this.entries.some((entry) => entry.key === wanted)
+        ? wanted
+        : (this.entries[1] || this.entries[0]).key;
       this.viewKey = viewKey;
       await this.showEntries(viewKey, restore);
     } catch (error) {
       if (run !== this.loadRun || error?.code === "aborted") return;
       this.setStatus("error", error, retry);
     }
-  },
-
-  openVodItem(item) {
-    return this.openDetail("movie", item && pickListItem(item));
-  },
-
-  openSeriesItem(item) {
-    return this.openDetail("series", item && pickListItem(item));
-  },
-
-  openItem(item) {
-    return this.tab === TAB_MOVIES ? this.openVodItem(item) : this.openSeriesItem(item);
   },
 
   setTab(tab) {
@@ -170,7 +175,8 @@ export const iptvDataMethods = {
   async baseFor(viewKey, signal) {
     if (viewKey === VIEW_FAVORITES) return this.favoritesList();
     if (this.bases.has(viewKey)) return this.bases.get(viewKey);
-    const categoryId = viewKey === VIEW_ALL ? null : this.entries.find((entry) => entry.key === viewKey)?.categoryId;
+    const categoryId =
+      viewKey === VIEW_ALL ? null : this.entries.find((entry) => entry.key === viewKey)?.categoryId;
     const fetchList = {
       [TAB_LIVE]: IptvRepository.getChannels,
       [TAB_MOVIES]: IptvRepository.getVodStreams,
@@ -187,7 +193,10 @@ export const iptvDataMethods = {
   // map to the store when per-category mode needs complete favorites).
   favoritesList() {
     if (this.favoritesBase?.version === this.favVersion) return this.favoritesBase.list;
-    const source = this.catalog?.mode === "full" ? this.catalog.channels : Array.from(this.bases.values()).flat();
+    const source =
+      this.catalog?.mode === "full"
+        ? this.catalog.channels
+        : Array.from(this.bases.values()).flat();
     this.favoritesBase = { version: this.favVersion, list: pickFavorites(source, this.favorites) };
     return this.favoritesBase.list;
   },
@@ -197,6 +206,8 @@ export const iptvDataMethods = {
     let list = this.resultCache.get(viewKey, this.query, version);
     if (!list) {
       list = searchChannels(this.indexFor(base), this.query);
+      // Provider separators are section headers: hidden while searching.
+      if (this.query.trim()) list = list.filter((item) => !isSeparatorName(item.name));
       this.resultCache.set(viewKey, this.query, version, list);
     }
     return list;
@@ -226,10 +237,16 @@ export const iptvDataMethods = {
 
   setChannels(list, { focusId = "", focusIndex = 0, scroll = 0 } = {}) {
     this.channels = list;
-    const index = resolveFocusIndex(list, focusId, focusIndex);
+    // Selection never rests on a separator row.
+    const wanted = resolveFocusIndex(list, focusId, focusIndex);
+    const index = Math.max(
+      0,
+      nearestSelectable(list.length, wanted, (i) => isSeparatorName(list[i].name))
+    );
     this.focus.channel = index;
     const active = this.focus.zone === ZONE.GRID && list.length > 0;
     this.chanList.setItems(list, { focus: active ? index : -1, reveal: index, scroll });
+    this.syncPanelSelection();
     if (list.length) this.setStatus("ready");
     else if (this.query.trim()) this.setStatus("no_results");
     else this.setStatus(this.viewKey === VIEW_FAVORITES ? "no_favorites" : "empty");
@@ -249,7 +266,9 @@ export const iptvDataMethods = {
         if (this.entries.length) void this.selectView(this.viewKey, { focusIndex: 0 });
         return;
       }
-      const base = this.bases.get(this.viewKey) || (this.viewKey === VIEW_FAVORITES ? this.favoritesList() : null);
+      const base =
+        this.bases.get(this.viewKey) ||
+        (this.viewKey === VIEW_FAVORITES ? this.favoritesList() : null);
       if (!base) return;
       this.setChannels(this.visibleChannels(this.viewKey, base), {
         focusId: this.currentChannelId(),
@@ -281,13 +300,14 @@ export const iptvDataMethods = {
   // params, history state or snapshots.
   playChannel(channel) {
     if (!channel) return;
+    this.stopPreview(); // the provider allows one connection: free it before the player opens
     IptvSourcesStore.setLastChannel(channel.id);
     Router.navigate("player", {
       itemType: "channel",
       itemId: channel.id,
       playIptv: { sourceId: channel.sourceId, channelId: channel.id },
-      // CH+/CH- zap list: whole source in the All view, else the channel's own category.
-      iptvCategoryId: this.viewKey === VIEW_ALL ? null : channel.categoryId,
+      // CH+/CH- zap and player channel list: the channel's own category (per-category sources cannot list "all").
+      iptvCategoryId: channel.categoryId || null,
       title: channel.name,
       playerTitle: channel.name,
       resumePosition: 0

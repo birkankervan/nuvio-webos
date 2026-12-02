@@ -49,6 +49,12 @@ export function createPlayerScreenMethods69() {
         return;
       }
 
+      const channelsNode = target?.closest?.("#playerChannelsPanel .iptv-row");
+      if (channelsNode && this.channelsPanelVisible) {
+        this.setChannelsFocus(Number(channelsNode.dataset.index));
+        return;
+      }
+
       const sourcesNode = target?.closest?.("[data-sources-zone]");
       if (sourcesNode && this.sourcesPanelVisible) {
         this.sourcesFocus = {
@@ -142,10 +148,7 @@ export function createPlayerScreenMethods69() {
         const seasons = this.getEpisodePanelSeasons();
         this.episodePanelSeasonIndex = clamp(seasonIndex, 0, Math.max(0, seasons.length - 1));
         this.episodePanelSeason = seasons[this.episodePanelSeasonIndex] ?? this.episodePanelSeason;
-        const firstEntry = this.getEpisodePanelEntries()[0];
-        if (firstEntry) {
-          this.episodePanelIndex = firstEntry.index;
-        }
+        this.focusEpisodePanelSeasonEntry();
         this.episodePanelFocusZone = "seasons";
         return;
       }
@@ -178,8 +181,7 @@ export function createPlayerScreenMethods69() {
         this.isExternalFrameMode() ||
         this.isDialogOpen() ||
         this.isStartupErrorVisible() ||
-        this.isPostPlayVisible() ||
-        this.controlsVisible
+        this.isPostPlayVisible()
       ) {
         return false;
       }
@@ -187,7 +189,9 @@ export function createPlayerScreenMethods69() {
       if (!video || (target !== video && target?.closest?.("#videoPlayer") !== video)) {
         return false;
       }
-      this.setControlsVisible(true, { focus: true });
+      // Android TV maps Select on the video surface to Play/Pause even before the
+      // controls are shown, and togglePause() reveals them. Match that for the pointer.
+      this.togglePause();
       return true;
     },
     onPointerFocus(target) {

@@ -20,7 +20,9 @@ export function createStreamScreenMethods04() {
     mergeStreamItems,
     ensureAddonLogoImageProxyReady,
     preloadMatchedStreamBadgeImages,
-    sortStreamsByAddonOrder
+    sortStreamsByAddonOrder,
+    TizenStreamingServerResolver,
+    DirectDebridResolver
   } = internals;
 
   return {
@@ -29,7 +31,7 @@ export function createStreamScreenMethods04() {
       const loadAbortController = typeof AbortController === "function" ? new AbortController() : null;
       this.streamLoadAbortController = loadAbortController;
       // Every load supersedes the previous collector, including runtimes without AbortController.
-      const token = this.loadToken = (this.loadToken || 0) + 1;
+      const token = (this.loadToken = (this.loadToken || 0) + 1);
       if (this.streamChunkTimer) clearTimeout(this.streamChunkTimer);
       this.streamChunkTimer = null;
       if (this.debridPreparationTimer) clearTimeout(this.debridPreparationTimer);
@@ -178,6 +180,18 @@ export function createStreamScreenMethods04() {
           console.warn("Stream badge/logo warmup failed", error);
         });
         this.streams = mergeStreamItems(this.streams, chunkStreams);
+        if (this.p2pWarmUpToken !== token) {
+          // The player resolves torrents through debrid first; only those debrid
+          // cannot resolve use P2P, so only those start the service early.
+          const resolveContext = {
+            season: this.params?.season == null ? null : Number(this.params.season),
+            episode: this.params?.episode == null ? null : Number(this.params.episode)
+          };
+          const p2pOnlyStreams = chunkStreams.filter((stream) => !DirectDebridResolver.canResolveStream(stream, resolveContext));
+          if (TizenStreamingServerResolver.warmUpForStreams(p2pOnlyStreams)) {
+            this.p2pWarmUpToken = token;
+          }
+        }
         markSuccessfulSources(
           groups.map((group) => ({
             name: group?.addonName || "",
@@ -296,6 +310,9 @@ export function createStreamScreenMethods04() {
             const prefIdx = visibleStreams.findIndex((s) => String(s?.id || "") === preferred);
             if (prefIdx >= 0) {
               initialIndex = prefIdx;
+              // prefIdx already indexes the new list; do not remap it by the
+              // streams of the previous eager render.
+              this.renderedStreamFocusStreams = null;
             }
           }
           const rowIndex = clamp(initialIndex, 0, this.streams.length - 1);

@@ -12,6 +12,7 @@
 }
 
 .player-sources-filter {
+  flex: 0 0 auto;
   height: 40px;
   padding: 0 14px;
   border-radius: 999px;
@@ -231,7 +232,9 @@
 }
 
 .player-speed-modal .player-dialog-list {
-  max-height: calc(100vh - 228px);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   padding: 4px 0 0;
 }
 
@@ -600,4 +603,29 @@
 
 .player-seek-overlay .player-chapter-current-title {
   margin-top: 0;
+}
+
+/* IPTV live channels panel: windowed rows (iptv.css .iptv-row), fixed 84px stride. */
+.player-channels-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 24px;
+  overflow: hidden;
+}
+
+.player-channels-status {
+  padding: 32px 0;
+  color: var(--text-secondary);
+  font-size: 24px;
+}
+
+.player-channels-panel .iptv-row-logo {
+  flex-basis: 56px;
+  width: 56px;
+  height: 56px;
+}
+
+.player-channels-panel .iptv-row-name {
+  font-size: 26px;
 }

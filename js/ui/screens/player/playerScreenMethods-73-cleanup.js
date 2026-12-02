@@ -20,6 +20,7 @@ export function createPlayerScreenMethods73() {
       } catch (error) {
         console.warn("[party] leaving playback failed", error);
       }
+      this.closePartyModalDialog?.();
       this.unbindParty();
       this.partyPanelVisible = false;
       try {
@@ -56,6 +57,7 @@ export function createPlayerScreenMethods73() {
         this.closeEpisodeOptionsDialog?.();
         this.chaptersPanelVisible = false;
         this.closeChaptersPanel?.({ restoreFocus: false });
+        this.closeChannelsPanel?.({ restoreFocus: false });
         this.clearPostPlaySynopsisScrollAnimation();
         this.postPlayLongPressTriggered = false;
         this.cancelPostPlayPlayerSurfaceAnimation();
@@ -170,11 +172,11 @@ export function createPlayerScreenMethods73() {
 
         if (this.aspectToastTimer) {
           clearTimeout(this.aspectToastTimer);
-          clearTimeout(this.sourceStartupTimeoutTimer);
-          this.sourceStartupTimeoutTimer = null;
-          this.sourceFallbackInFlight = false;
           this.aspectToastTimer = null;
         }
+        clearTimeout(this.sourceStartupTimeoutTimer);
+        this.sourceStartupTimeoutTimer = null;
+        this.sourceFallbackInFlight = false;
 
         if (this.parentalGuideTimer) {
           clearTimeout(this.parentalGuideTimer);
@@ -213,11 +215,13 @@ export function createPlayerScreenMethods73() {
         // video still playing (seen on Samsung Tizen when the EngineFS release
         // throws during cleanup and aborts the route navigation).
         try {
+          PlayerController.clearHdrDimPaintPending?.();
           PlayerController.stop();
         } catch (_) {}
         try {
           if (this.container) {
             this.container.style.display = "none";
+            this.container.style?.removeProperty?.("--player-controls-brightness");
             this.container.querySelector("#playerUiRoot")?.remove();
             this.container.querySelector("#episodeSidePanel")?.remove();
           }
@@ -238,6 +242,23 @@ export function createPlayerScreenMethods73() {
         this.trackDialogCache = null;
         this.postPlayRecommendationController = null;
         this.pauseOverlayMeta = null;
+        this.hdrPlaybackSourceKey = "";
+        this.hdrPlaybackSourceUrl = "";
+        this.hdrPlaybackKey = "";
+        this.hdrPlaybackFirstCheckedAt = 0;
+        this.hdrPlaybackCheckedAt = 0;
+        this.currentPlaybackIsHdr = undefined;
+        this.hdrDimApplied = false;
+        this.hdrAwaitingStreamStart = false;
+        this.hdrAwaitingStreamStartToken = 0;
+        this.hdrPresentationSignature = "";
+        if (typeof this.clearPlayerBackNavigationGuard === "function") {
+          this.clearPlayerBackNavigationGuard();
+        } else {
+          this.playerBackNavigationInProgress = false;
+          this.playerFallbackNavigationInFlight = false;
+        }
+        this.playerHiddenExitPending = false;
       }
     }
   };

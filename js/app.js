@@ -34,8 +34,13 @@ import {
   getTvRuntimePerformanceProfile,
   resetTvRuntimePerformanceProfile
 } from "./platform/tvRuntimePerformance.js";
-import { createFramePaceMonitor, storeMeasuredTvTier } from "./platform/tvAdaptiveTier.js";
+import {
+  createFramePaceMonitor,
+  storeMeasuredTvTier,
+  TV_FRAME_PACE_POLICY
+} from "./platform/tvAdaptiveTier.js";
 import { LocalStore } from "./core/storage/localStore.js";
+import { LocalStoreBackup } from "./core/storage/localStoreBackup.js";
 import { I18n } from "./i18n/index.js";
 import { getLatestAppUpdateWithRetry } from "./core/update/appUpdateService.js";
 import { shouldShowUpdate } from "./core/update/updateBannerPolicy.js";
@@ -221,6 +226,10 @@ function formatErrorMessage(error) {
 
 function renderFatalError(error) {
   const message = formatErrorMessage(error);
+  const safeMessage = String(message || "").replace(
+    /[&<>"']/g,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
+  );
   const guard = globalThis.NuvioBootGuard;
   if (guard && typeof guard.fail === "function" && guard.isActive?.()) {
     guard.fail(
@@ -235,7 +244,7 @@ function renderFatalError(error) {
       <div style="max-width:960px;margin:0 auto;">
         <h1 style="margin:0 0 16px;font-size:42px;">Nuvio TV failed to start</h1>
         <p style="margin:0 0 20px;font-size:20px;color:#c7d0dd;">Startup hit an error before the app UI rendered.</p>
-        <pre style="white-space:pre-wrap;word-break:break-word;background:#171b22;border:1px solid #2b3340;border-radius:12px;padding:20px;font-size:18px;line-height:1.5;">${message}</pre>
+        <pre style="white-space:pre-wrap;word-break:break-word;background:#171b22;border:1px solid #2b3340;border-radius:12px;padding:20px;font-size:18px;line-height:1.5;">${safeMessage}</pre>
       </div>
     </div>
   `;
@@ -303,8 +312,32 @@ function watchTvFramePace() {
   if (!profile.isTvRuntime || profile.isPerformanceConstrained) {
     return;
   }
+  const FAST_BURST_KEY_GAP_MS = 380;
+  const FAST_BURST_SUPPRESS_MS = 450;
+  let lastHomeKeyAt = 0;
+  let burstSuppressUntil = 0;
+  const nowMs = () =>
+    typeof globalThis.performance?.now === "function" ? globalThis.performance.now() : Date.now();
+  let onKeyDown = null;
+  const detachListener = () => {
+    if (onKeyDown) {
+      document.removeEventListener("keydown", onKeyDown, true);
+      onKeyDown = null;
+    }
+  };
+  const shouldSampleHomeRoute = () => Router.getCurrent() === "home";
+  const shouldSampleFramePace = () => shouldSampleHomeRoute() && nowMs() >= burstSuppressUntil;
+  const isModernTizen = profile.platform === "tizen" && !profile.isLegacyTvRuntime;
+  const pacePolicy = {
+    ...TV_FRAME_PACE_POLICY,
+    slowLostMs: isModernTizen ? 90 : TV_FRAME_PACE_POLICY.slowLostMs,
+    consecutiveSlowWindows: 2
+  };
   const monitor = createFramePaceMonitor({
+    shouldSample: shouldSampleFramePace,
+    policy: pacePolicy,
     onSlow: (lostMs) => {
+      detachListener();
       storeMeasuredTvTier({ tier: "constrained", appVersion: APP_VERSION, lostMs });
       resetTvRuntimePerformanceProfile();
       applyPerformanceMode();
@@ -313,7 +346,21 @@ function watchTvFramePace() {
   });
   // Readable from the remote inspector when a set's tier is in question.
   globalThis.__NUVIO_FRAME_PACE__ = monitor;
-  document.addEventListener("keydown", () => monitor.noteKey(), true);
+  onKeyDown = (event) => {
+    if (!shouldSampleHomeRoute()) {
+      return;
+    }
+    const now = nowMs();
+    const isFastRepeatOrBurst =
+      Boolean(event?.repeat) || (lastHomeKeyAt > 0 && now - lastHomeKeyAt < FAST_BURST_KEY_GAP_MS);
+    lastHomeKeyAt = now;
+    if (isFastRepeatOrBurst) {
+      burstSuppressUntil = now + FAST_BURST_SUPPRESS_MS;
+      return;
+    }
+    monitor.noteKey();
+  };
+  document.addEventListener("keydown", onKeyDown, true);
 }
 
 function isAddonRemoteMode() {
@@ -423,19 +470,13 @@ async function enterWithLastProfile({ restoreWebOsRoute = false } = {}) {
     const memberAccess = MemberAccessRepository.getCachedAccess();
     ThemeManager.apply({ enforceAccess: true, access: memberAccess });
     I18n.apply();
-    // Neither the member access refresh nor the badge prerender is needed for
-    // the first Home paint; on a single-core TV they competed with the catalog
-    // rows for the main thread and the network.
+    // Member access refresh is not needed for the first Home paint; on a
+    // single-core TV it competed with the catalog rows for the main thread and
+    // the network.
     runAfterFirstHomePaint(() => {
       void MemberAccessRepository.getAccess().catch((error) => {
         console.warn("Profile member access refresh failed", error);
       });
-      // Stream screen stays a lazy route; only its badge helper is loaded here.
-      void import("./ui/screens/stream/streamScreenHelpers-02-flatten-streams.js")
-        .then(({ preloadStreamBadgeImages }) => preloadStreamBadgeImages())
-        .catch((error) => {
-          console.warn("Stream badge image prerender failed", error);
-        });
     });
   }
   const experienceRoute = activeProfile ? await resolveExperienceRoute(activeProfile.id) : "home";
@@ -690,7 +731,19 @@ function setupTizenPlaybackLifecycle() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       // Finish a player exit that the TV suspended before its history traversal committed.
-      void Router.resumePendingHistoryReturn();
+      void Promise.resolve(Router.resumePendingHistoryReturn()).then((resumed) => {
+        if (resumed || Router.getCurrent() !== "player") {
+          return;
+        }
+        const screen = Router.getCurrentScreen();
+        if (screen?.playerHiddenExitPending) {
+          screen.playerHiddenExitPending = false;
+          screen.clearPlayerBackNavigationGuard?.();
+          screen.navigateBackToStreamScreen?.();
+          return;
+        }
+        screen?.clearPlayerBackNavigationGuard?.();
+      });
       return;
     }
     if (document.visibilityState !== "hidden" || Router.getCurrent() !== "player") return;
@@ -699,6 +752,9 @@ function setupTizenPlaybackLifecycle() {
     // Do not consume a regular Back: it can merely dismiss an overlay and
     // leave playback running. Reuse the existing stop/progress/return path.
     const screen = Router.getCurrentScreen();
+    if (screen) {
+      screen.playerHiddenExitPending = true;
+    }
     screen?.cancelSourceLoad?.();
     screen?.navigateBackToStreamScreen?.();
   });
@@ -781,6 +837,13 @@ async function bootstrapApp() {
   watchTvFramePace();
   startTvArtworkLazyLoader();
   installFrameBudgetSampler();
+  markBootStage("Restoring local settings");
+  await LocalStoreBackup.hydrateMissingFromBackup();
+  // Capturing pre-existing keys is only needed once per install; keep the
+  // synchronous localStorage walk off the first-paint path.
+  runAfterFirstHomePaint(() => {
+    void LocalStoreBackup.seedFromLocalStorage();
+  });
   markBootStage("Loading language resources");
   await I18n.init();
 
@@ -828,6 +891,7 @@ async function bootstrapApp() {
       ProviderCredentialSyncService.cancelForegroundPull();
       void MediaServerSyncService.stop();
       ProfileSyncService.clearCachedProfileLockStates();
+      Router.routes?.home?.resetForSignOut?.();
       hasSelectedProfileThisSession = false;
       const shouldBypassQr = Boolean(LocalStore.get(GUEST_QR_BYPASS_KEY, false));
       if (isSignedOutRouteAllowed()) {
