@@ -1549,3 +1549,11 @@ Samsung'a 1.3.11 kurulmadı.
 - 3 upstream testine fork stub/regex (cancelDataHomePagination, focus ring token). npm test zinciri + test:perf 280/280 OK (bir zamanlama testi Mac askıdayken patladı, tek başına 8/8). package:webos 1.5.2 → nuvio-lg-145 kuruldu, açıldı; CDP: Home 4 satır, hero, odak, dikey kaydırma sonrası görünen satırlar dolu, birkan yok. IPTV/oynatıcı bu turda TV'de denenmedi.
 - Desktop: 3 conflict (MainTabs IPTV sekmesi upstream needsFloatingNavigationItems içine, PlayerScreenRuntimeUi Usenet first-frame + canlı eof reload, controls.js endSourceCenter + clearPendingCustomSubtitleStyling). androidApp: SDK yoksa Usenet Android kablolaması atlanıyor (runCatching). NativePlayerController handoff `eventSinkFor(pending)` (upstream eventSink alanını kaldırdı).
 - Sonuç: TV `3ba35c8c` ve Desktop `1b82cafde` pushlandı; Mac 1.1.40 kurulu. Açık: TV'de IPTV/oynatıcı/kanal paneli, Mac'te IPTV önizleme→tam ekran handoff elle denenmedi; personal/main ilerletilmedi.
+
+## SYNC-07 upstream 1.5.3 + NuvioDesktop 0.1.41-alpha (2026-12-02)
+
+- Kullanıcı isteği: güncelle, birleştir, conflict çöz, pushla, subagent kullan.
+- Sahipler: TV merge = subagent "tv-merge" (yalnız nuvio repo, merge/upstream-1.4.4 çalışma ağacı); Mac merge = subagent "mac-merge" (yalnız NuvioDesktop repo, Dev). Subagent'lar commit/push/kurulum yapmaz; root review + commit + push + TV/Mac kurulum.
+- Desktop ShelfComponents.kt commitsiz rozet değişikliği korunacak (stash → merge → pop).
+- TV (tv-merge subagent, root review): tek conflict package.json (upstream test listeleri + fork install:macos). Router iptv, player IPTV Back/kanal paneli, Home-19 data window sync, poster-frame focus token korundu. lint OK, npm test 522/522, package:webos 1.5.3. TV IP .146→.145 değişmişti, ares cihaz host güncellendi; kuruldu, CDP: Home 3 satır, hero, odak, birkan yok. Risk: upstream video pointer tıkı pause'u kanal paneliyle denenmedi; upstream session backup/IndexedDB TV'de denenmedi.
+- Mac (mac-merge subagent): conflict yok (5 upstream dosyası, fork dışı). Build OK, /Applications/Nuvio.app 1.1.41 kuruldu, açılıyor. Merge `880d2d460`. Desktop testleri koşulmadı; IPTV/handoff elle denenmedi. ShelfComponents rozeti commitsiz kaldı.

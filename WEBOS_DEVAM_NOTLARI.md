@@ -1,6 +1,6 @@
 # webOS devam kontrol noktası
 
-Güncelleme: 2026-12-01 — SYNC-06: TV upstream 1.5.2 merge `3ba35c8c` → personal/merge/upstream-1.4.4 pushlandı, nuvio-lg-145'e kuruldu (Home CDP OK; IPTV/oynatıcı TV'de denenmedi). NuvioDesktop 0.1.40-alpha merge `1b82cafde` → personal/Dev pushlandı, /Applications/Nuvio.app 1.1.40 kurulu, açılıyor (IPTV/handoff elle denenmedi). personal/main iki repoda da ilerletilmedi (TV main ayrışık). Desktop ShelfComponents rozet değişikliği hâlâ commitsiz. Ayrıntı WEBOS_IS_TAKIBI SYNC-06.
+Güncelleme: 2026-12-02 — SYNC-07: TV upstream 1.5.3 merge → personal/merge/upstream-1.4.4, LG (.145) kurulu, Home CDP OK; NuvioDesktop 0.1.41-alpha merge 880d2d460 → personal/Dev, /Applications/Nuvio.app 1.1.41. IPTV/oynatıcı iki tarafta elle denenmedi; personal/main ilerletilmedi; Desktop rozet değişikliği commitsiz. Ayrıntı WEBOS_IS_TAKIBI SYNC-07.
 Önce [güncel plan](plans/2026-10-05-webos-nihai-mimari.md), sonra
 [iş panosu](WEBOS_IS_TAKIBI.md), ardından bu dosya okunur.
 
