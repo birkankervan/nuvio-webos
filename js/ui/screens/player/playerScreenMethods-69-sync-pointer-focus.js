@@ -176,13 +176,7 @@ export function createPlayerScreenMethods69() {
       return true;
     },
     onPointerSurfaceActivate(target) {
-      if (
-        !target ||
-        this.isExternalFrameMode() ||
-        this.isDialogOpen() ||
-        this.isStartupErrorVisible() ||
-        this.isPostPlayVisible()
-      ) {
+      if (!target || this.isExternalFrameMode() || this.isDialogOpen() || this.isStartupErrorVisible() || this.isPostPlayVisible()) {
         return false;
       }
       const video = this.container?.querySelector?.("#videoPlayer");
