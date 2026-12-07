@@ -90,6 +90,8 @@ const WEBOS_NON_RESTORABLE_ROUTES = new Set([
   "addonOrder",
   "collections",
   "collectionEditor",
+  // Explore has no sidebar; reopening the app straight into it strands the user.
+  "explore",
   "detail",
   "player",
   "stream",

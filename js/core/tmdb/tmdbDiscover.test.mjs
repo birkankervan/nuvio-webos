@@ -139,3 +139,9 @@ test("kids certification applies to movies only", async () => {
   });
   assert.equal(tv.urls[0].searchParams.get("certification.lte"), null);
 });
+
+test("excluded genres become without_genres", async () => {
+  const { urls, fetchJson } = stub((page) => ({ page, total_pages: 1, results: [] }));
+  await discoverTitles({ ...base, fetchJson, withoutGenreIds: [16] });
+  assert.equal(urls[0].searchParams.get("without_genres"), "16");
+});

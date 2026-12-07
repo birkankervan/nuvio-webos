@@ -3614,4 +3614,25 @@
     <string name="explore_erotic">Erotic</string>
     <string name="explore_mode_top">Most voted</string>
     <string name="explore_kids">Kids</string>
+    <string name="iptv_epg_now">Now</string>
+    <string name="iptv_epg_next">Next</string>
+    <string name="iptv_fact_age">Age rating</string>
+    <string name="iptv_fact_cast">Cast</string>
+    <string name="iptv_fact_country">Country</string>
+    <string name="iptv_fact_director">Director</string>
+    <string name="iptv_fact_released">Release date</string>
+    <string name="iptv_fullscreen">Full screen</string>
+    <string name="iptv_no_episodes">No episodes</string>
+    <string name="iptv_select_channel">Select a channel</string>
+    <string name="iptv_select_movie">Select a movie</string>
+    <string name="iptv_select_series">Select a series</string>
+    <string name="detail.status.released">Released</string>
+    <string name="detail.status.ended">Ended</string>
+    <string name="detail.status.returning_series">Returning series</string>
+    <string name="detail.status.canceled">Canceled</string>
+    <string name="detail.status.in_production">In production</string>
+    <string name="detail.status.post_production">Post production</string>
+    <string name="detail.status.planned">Planned</string>
+    <string name="detail.status.rumored">Rumored</string>
+    <string name="detail.status.pilot">Pilot</string>
 </resources>

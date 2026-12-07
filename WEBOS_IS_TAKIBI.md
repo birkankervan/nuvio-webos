@@ -1570,23 +1570,12 @@ Samsung'a 1.3.11 kurulmadı.
 
 ## KESIF+ (2026-12-07)
 
-<<<<<<< Updated upstream
+| İş                                                               | Sahip       | Durum                                                            |
+| ---------------------------------------------------------------- | ----------- | ---------------------------------------------------------------- |
+| F0 Discover poster yüklenmeme teşhisi (TV/CDP)                   | root        | üretilemedi (yalnız 2-6 sn geçici gri); kullanıcı adımı bekliyor |
+| F1 Discover puan rozeti                                          | Sonnet      | TV doğrulandı                                                    |
+| F2 KESIF+ ekranı (TMDB tür+puan, göz at/en çok oylanan/rastgele) | Sonnet+root | TV doğrulandı                                                    |
+| F3 Erotik + Çocuk çipleri, alfabetik sıralama                    | root        | TV doğrulandı                                                    |
+| F5 TV kabulü + subagent QA düzeltmeleri                          | root        | TV doğrulandı; commit + release                                  |
 
-| İş                                                | Sahip       | Durum                                          |
-| ------------------------------------------------- | ----------- | ---------------------------------------------- |
-| F0 Discover poster yüklenmeme teşhisi (TV/CDP)    | root        | varsayılan açılışta üretilemedi, adım bekliyor |
-| F1 Discover puan rozeti                           | Sonnet      | TV doğrulandı                                  |
-| F2 KESIF+ ekranı (TMDB tür+puan, göz at/rastgele) | Sonnet+root | TV doğrulandı, kumanda testi bekliyor          |
-| F3 keyword/alt tür (erotik, slasher…)             | Sonnet      | sırada                                         |
-| F5 TV kabulü                                      | root        | bekliyor                                       |
-| =======                                           |
-
-| İş                                                | Sahip       | Durum                                          |
-| ------------------------------------------------- | ----------- | ---------------------------------------------- |
-| F0 Discover poster yüklenmeme teşhisi (TV/CDP)    | root        | varsayılan açılışta üretilemedi, adım bekliyor |
-| F1 Discover puan rozeti                           | Sonnet      | TV doğrulandı                                  |
-| F2 KESIF+ ekranı (TMDB tür+puan, göz at/rastgele) | Sonnet+root | TV doğrulandı, kumanda testi bekliyor          |
-| F3 keyword/alt tür (erotik, slasher…)             | Sonnet      | sırada                                         |
-| F5 TV kabulü                                      | root        | bekliyor                                       |
-
-> > > > > > > Stashed changes
+- 2026-12-08 KESIF+ kapanış: subagent QA bulguları (Back sonrası odak ekran dışı, Çocuk/Çocuklar tekrar, dizi Erotik'te anime, min>max, çip aralığı, 2 satır başlık, dil karışıklığı: IPTV ve detay durum etiketi) düzeltildi; explore webOS resume route'tan çıkarıldı. Lint/prettier/test 0 fail, LG'de screenshot ile doğrulandı. Upstream 1.5.5 merge'lü; personal/main'e push + pre-release.

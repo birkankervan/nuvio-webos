@@ -2329,11 +2329,6 @@ Samsung'a 1.3.11 kurulmadı.
 
 ### MAC-IPTV-FREEZE devam (2026-12-04)
 
-<<<<<<< Updated upstream
-=======
-
-> > > > > > > Stashed changes
-
 - `.ts` tek bağlantı doğrulandı (kopma yok) ama tam ekranda periyodik donma sürdü.
 - mpv log (NSUserDefaults `MpvLogFile` debug anahtarı eklendi): donma = ağ tamponu underrun; sağlayıcı 10 sn'lik segment patlamalarıyla, ~12 sn'ye varan boşluklarla gönderiyor; 4 sn cache-pause-wait ile ~8 sn yedekle devam edip 8 sn sonra yine bitiyordu.
 - Düzeltme (NuvioDesktop player_bridge.mm setLiveTuning full): cache-pause-wait 15, demuxer-readahead-secs 60. Derlendi, kullanıcı kurulumu ve testi bekliyor. Commit yok.
@@ -2346,13 +2341,7 @@ Samsung'a 1.3.11 kurulmadı.
 ## KESIF+ tür/puan keşif + rastgele öneri (2026-12-07, başladı)
 
 - Plan: plans/2026-12-07-kesif-plus-roadmap.md (aktif). Veri kaynağı TMDB discover (collection helper'ındaki `fetchTmdbSourceItems`/`applyTmdbDiscoverFilters` yeniden kullanılacak).
-  <<<<<<< Updated upstream
 - Sahip: root review/TV; kod Sonnet subagent. Sonnet dosya sınırı: js/ui/screens/search/_, js/ui/screens/explore/_ (yeni), js/core/tmdb/tmdbDiscover.js (yeni), router.js explore route, css (yeni explore css + discover rozet), collection helper-03 taşıma importu.
-  \=======
-- Sahip: root review/TV; kod Sonnet subagent. Sonnet dosya sınırı: js/ui/screens/search/_, js/ui/screens/explore/_ (yeni), js/core/tmdb/tmdbDiscover.js (yeni), router.js explore route, css (yeni explore css + discover rozet), collection helper-03 taşıma importu.
-
-> > > > > > > Stashed changes
-
 - F0 poster hatası: iki şüpheli (Discover hydrator zamanlaması / tvArtworkLazyLoader çift sahiplik), TV'de CDP ile ayrılmadı; tahminle düzeltme yok.
 - Sonraki adım: Sonnet F1+F2 teslimi → root review → test/lint/package → F0 TV teşhisi + F5 kabul. Commit yok.
 - 2026-12-08: F1+F2 kodlandı (Sonnet) + root düzeltmeleri (Explore doğrudan TMDB_API_KEY; router `!Screen.mount && Screen.load` guard'ı; #explore shell div'i; tmdbDiscover testi test:perf'te). Test/lint/package OK, LG'ye kuruldu, CDP ile Explore akışı doğrulandı (detay: plan Günlük). Açık: art arda Back yalnız gerçek kumandayla doğrulanabilir (sentetik olay Library'de de aynı); F0 gri poster varsayılan açılışta üretilemedi, kullanıcıdan adım lazım. Sonraki: kullanıcı kumanda testi → F3 keyword/kısayollar + TR string'ler. Commit yok.
@@ -2363,3 +2352,4 @@ Samsung'a 1.3.11 kurulmadı.
 - 2026-12-08 F3 (kısmi): Keşfet+'a Erotik çipi (TMDB keyword 256466|190370|155477|302868|298666, OR; seçiliyken oy alt sınırı 20; include_adult=false). tmdbDiscover keywordIds parametresi + test (7/7). Yetişkin anahtarı kullanıcı isteğiyle eklenmedi; profil kısıtı yok. LG'de doğrulandı: çip seçili, 20 sonuç, 12/12 poster yüklü (shots/15_erotic.png). Türkçe başlığı olmayanlar orijinal dilde (Çince/Korece) görünüyor. Commit yok.
 - 2026-12-08: Keşfet+ tür çipleri (Erotik dahil) uygulama diline göre alfabetik (localeCompare). Lint/test/package OK, LG'ye kuruldu. TV'de sıralama okunamadı: test sırasında TV'de fiziksel kumanda kullanımı oldu (detay sayfası açıldı), ölçüm bırakıldı; sıralama Node'da tr locale ile doğrulandı. Commit yok.
 - 2026-12-08: Nymphomaniac sorusu: TMDB türü Dram(+Gizem), erotic anahtar kelimesi yok; Vol I softcore ile listedeydi ama Popüler sırada 319. Erotik anahtar kelimelerine eroticism(1664), nymphomaniac(9838), bdsm(158713), unsimulated sex(282903) eklendi (genel 'sex' gürültü yüzünden alınmadı); ~670 film. Mod çipi Popüler → En çok oylanan (vote_count.desc) → Rastgele; En çok oylananda Nymphomaniac Vol I 11., Vol II 13. (TMDB API ile doğrulandı). Test 8/8, lint, package OK, LG'ye kuruldu; TV'de ekran kontrolü yapılmadı (TV başkası tarafından kullanılıyor olabilir). Commit yok.
+- 2026-12-08 kapanış: subagent QA düzeltmeleri (Back sonrası odak ortalanıyor, Çocuklar çipi dizi modunda gizli, dizi Erotik'te animasyon hariç, puan aralığı geçersizse sıfırlanıyor, çip aralığı/2 satır başlık, IPTV + detay durum etiketi Türkçe, explore resume-route'tan çıkarıldı → uygulama Home'da açılır). TV'de screenshot ile doğrulandı. TMDB Modern Ana Sayfa + İzlemeye Devam Et zenginleştirme açıldı; hero Türkçe (TMDB'de TR özeti olmayan başlıklar İngilizce kalır, veri sınırı). Upstream 1.5.5 merge edildi; commit + personal push + pre-release yapıldı. Açık: F0 kalıcı gri poster üretilemedi; Erotik'te profil kısıtı yok; süreler 'h/m' formatında (upstream).

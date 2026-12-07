@@ -42,6 +42,8 @@ const EROTIC_KEYWORD_IDS = [256466, 190370, 155477, 302868, 298666, 1664, 9838, 
 // Kids: Family genre + US rating up to PG for movies, TMDB's Kids genre for series.
 const KIDS_MOVIE_GENRE = 10751;
 const KIDS_TV_GENRE = 10762;
+// Erotic keywords on series are mostly anime/ecchi; leave Animation out.
+const ANIMATION_GENRE = 16;
 const MODES = ["browse", "top", "random"];
 // Erotic titles get few votes; the default floor of 100 leaves ~75 films.
 const EROTIC_MIN_VOTES = 20;
@@ -154,7 +156,16 @@ export const ExploreScreen = {
     this.renderGrid();
     this.focusByKey(this.focusKey);
     if (restored) {
-      setContainerScrollTop(this.getScroller(), snapshot.scrollTop || 0, "auto");
+      // Center the restored card; the saved scrollTop can lag the focus.
+      const focused = this.container.querySelector(".explore-card.focused");
+      if (focused) {
+        scrollNodeIntoContainerView(focused, this.getScroller(), {
+          center: true,
+          behavior: "auto"
+        });
+      } else {
+        setContainerScrollTop(this.getScroller(), snapshot.scrollTop || 0, "auto");
+      }
     }
     void this.refreshWatched();
     void this.loadGenres();
@@ -218,6 +229,8 @@ export const ExploreScreen = {
       </div>
       <div class="explore-strip-row explore-genres">
         ${this.genres
+          // TMDB's own "Kids" series genre duplicates the Çocuk shortcut.
+          .filter((genre) => !(this.mediaType === "tv" && genre.id === KIDS_TV_GENRE))
           .map((genre) => ({ name: genre.name, genre }))
           .concat(
             { name: t("explore_erotic", "Erotic"), action: "exploreErotic", on: this.erotic },
@@ -320,6 +333,7 @@ export const ExploreScreen = {
           ]
         : this.genreIds,
       certificationLte: this.kids ? "PG" : "",
+      withoutGenreIds: this.erotic ? [ANIMATION_GENRE] : [],
       keywordIds: this.erotic ? EROTIC_KEYWORD_IDS : [],
       ...(this.erotic ? { minVotes: EROTIC_MIN_VOTES } : {}),
       ratingMin: MIN_RATINGS[this.minIdx],
@@ -497,8 +511,13 @@ export const ExploreScreen = {
       if (this.kids) this.erotic = false;
     } else if (action === "exploreMin") {
       this.minIdx = (this.minIdx + 1) % MIN_RATINGS.length;
+      // Keep the range possible: drop a max below the new min.
+      if (MAX_RATINGS[this.maxIdx] && MAX_RATINGS[this.maxIdx] < MIN_RATINGS[this.minIdx])
+        this.maxIdx = 0;
     } else if (action === "exploreMax") {
       this.maxIdx = (this.maxIdx + 1) % MAX_RATINGS.length;
+      if (MAX_RATINGS[this.maxIdx] && MAX_RATINGS[this.maxIdx] < MIN_RATINGS[this.minIdx])
+        this.minIdx = 0;
     } else if (action === "exploreMode") {
       this.mode = MODES[(MODES.indexOf(this.mode) + 1) % MODES.length];
     } else if (action === "exploreShuffle") {

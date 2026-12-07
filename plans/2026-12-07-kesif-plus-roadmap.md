@@ -57,20 +57,10 @@ tamamen lazy loader'da. Tahminle kod değiştirilmez, önce TV'de ölçülür.
 
 ### F0 — Poster hatası teşhis + düzeltme (root, TV gerekli)
 
-<<<<<<< Updated upstream
-=======
-
-> > > > > > > Stashed changes
-
 - CDP ile yukarıdaki dump. Kök neden bulununca tek sahiplik düzeltmesi.
 - Kabul: TV'de odak ilk satırdayken görünür tüm kartlar ≤2 sn içinde dolu.
 
 ### F1 — Discover posterlerine puan rozeti (Sonnet)
-
-<<<<<<< Updated upstream
-=======
-
-> > > > > > > Stashed changes
 
 - `discoverScreenMethods-01` kart markup'ına Home'daki `.home-poster-rating`
   (★ x.x, sol üst) eklenir. `homeImdbRatingsVisibility === "HIDE_ALL"` ise yok.
@@ -80,11 +70,6 @@ tamamen lazy loader'da. Tahminle kod değiştirilmez, önce TV'de ölçülür.
 
 ### F2 — KESIF+ ekranı MVP (Sonnet)
 
-<<<<<<< Updated upstream
-=======
-
-> > > > > > > Stashed changes
-
 - Giriş: Search başlığında pusulanın yanına ikinci ikon
   (`.search-explore-btn`, `data-action="openExplore"`), route `explore`
   (router'da lazy route, `discover` örneği gibi).
@@ -92,14 +77,9 @@ tamamen lazy loader'da. Tahminle kod değiştirilmez, önce TV'de ölçülür.
   - `fetchTmdbGenres(mediaType)` → `/genre/{movie|tv}/list`, dil ayarına göre,
     oturum içi bellek cache.
   - `discoverTitles({ mediaType, genreIds, ratingMin, ratingMax, minVotes,
-<<<<<<< Updated upstream
 mode: "browse"|"random", page })` → mevcut `applyTmdbDiscoverFilters` +
-    \=======
-    mode: "browse"|"random", page })`→ mevcut`applyTmdbDiscoverFilters` +
-
-> > > > > > > Stashed changes
-> > > > > > > `mapTmdbListItem` kullanır. Random modda `total_pages` + rastgele sayfa +
-> > > > > > > Fisher–Yates karıştırma.
+    `mapTmdbListItem` kullanır. Random modda `total_pages` + rastgele sayfa +
+    Fisher–Yates karıştırma.
 
 - `applyTmdbDiscoverFilters`/`mapTmdbListItem` collection helper'ından
   buraya taşınır ve collection tarafı buradan import eder (kopya yok).
@@ -116,11 +96,6 @@ mode: "browse"|"random", page })` → mevcut `applyTmdbDiscoverFilters` +
 
 ### F3 — Alt tür / keyword (Sonnet, F2 sonrası)
 
-<<<<<<< Updated upstream
-=======
-
-> > > > > > > Stashed changes
-
 - "Alt tür ara" girdisi: `/search/keyword?query=` → seçilen keyword'ler
   `with_keywords` olarak (virgül=VE, |=VEYA).
 - Hazır kısayollar: Korku (27), Çocuk (10751+16, sertifika ≤PG),
@@ -128,20 +103,10 @@ mode: "browse"|"random", page })` → mevcut `applyTmdbDiscoverFilters` +
 
 ### F4 — Kalıcılık (sonra)
 
-<<<<<<< Updated upstream
-=======
-
-> > > > > > > Stashed changes
-
 - Son filtreyi profil bazlı local store'a yaz; ekran açılınca geri yükle.
 - Kaydedilmiş filtre ön ayarları. İhtiyaç görülmeden yapılmaz.
 
 ### F5 — TV kabulü (root)
-
-<<<<<<< Updated upstream
-=======
-
-> > > > > > > Stashed changes
 
 - lint/test/package:webos → LG kurulum → CDP ile: ikon odak, tür/puan seçimi,
   rastgele karıştır, posterlerin hepsi yükleniyor, detay aç/Back, `birkan`
@@ -149,22 +114,12 @@ mode: "browse"|"random", page })` → mevcut `applyTmdbDiscoverFilters` +
 
 ## Riskler
 
-<<<<<<< Updated upstream
-=======
-
-> > > > > > > Stashed changes
-
 - TMDB anahtarı yoksa ekran açık hata mesajı verir, çökmez.
 - TMDB puanı ≠ IMDb puanı; rozet "★" olarak gösteriliyor, kaynak karışık
   (addon=IMDb, TMDB ekranı=TMDB). Kullanıcı ayrım isterse etiketlenir.
 - Erotik keyword sonuçlarının kalitesi TMDB etiketlemesine bağlı.
 
 ## Günlük
-
-<<<<<<< Updated upstream
-=======
-
-> > > > > > > Stashed changes
 
 - 2026-12-07: Plan yazıldı. F1+F2 Sonnet'e verildi. F0 TV teşhisi bekliyor.
 - 2026-12-08: Sonnet F1+F2 teslim etti; root review + düzeltmeler:
@@ -184,3 +139,4 @@ mode: "browse"|"random", page })` → mevcut `applyTmdbDiscoverFilters` +
 - 2026-12-08 F3 (kısmi): Keşfet+'a Erotik çipi (TMDB keyword 256466|190370|155477|302868|298666, OR; seçiliyken oy alt sınırı 20; include_adult=false). tmdbDiscover keywordIds parametresi + test (7/7). Yetişkin anahtarı kullanıcı isteğiyle eklenmedi; profil kısıtı yok. LG'de doğrulandı: çip seçili, 20 sonuç, 12/12 poster yüklü (shots/15_erotic.png). Türkçe başlığı olmayanlar orijinal dilde (Çince/Korece) görünüyor. Commit yok.
 - 2026-12-08: Keşfet+ tür çipleri (Erotik dahil) uygulama diline göre alfabetik (localeCompare). Lint/test/package OK, LG'ye kuruldu. TV'de sıralama okunamadı: test sırasında TV'de fiziksel kumanda kullanımı oldu (detay sayfası açıldı), ölçüm bırakıldı; sıralama Node'da tr locale ile doğrulandı. Commit yok.
 - 2026-12-08: Nymphomaniac sorusu: TMDB türü Dram(+Gizem), erotic anahtar kelimesi yok; Vol I softcore ile listedeydi ama Popüler sırada 319. Erotik anahtar kelimelerine eroticism(1664), nymphomaniac(9838), bdsm(158713), unsimulated sex(282903) eklendi (genel 'sex' gürültü yüzünden alınmadı); ~670 film. Mod çipi Popüler → En çok oylanan (vote_count.desc) → Rastgele; En çok oylananda Nymphomaniac Vol I 11., Vol II 13. (TMDB API ile doğrulandı). Test 8/8, lint, package OK, LG'ye kuruldu; TV'de ekran kontrolü yapılmadı (TV başkası tarafından kullanılıyor olabilir). Commit yok.
+- 2026-12-08 kapanış: QA düzeltmeleri TV'de doğrulandı, 1.5.5 merge, commit + personal/main + pre-release. Açık: F0 (üretilemedi), F4 kalıcılık (ihtiyaç yok).

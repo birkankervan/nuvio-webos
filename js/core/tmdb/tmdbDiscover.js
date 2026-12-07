@@ -92,6 +92,7 @@ export async function discoverTitles({
   mediaType = "movie",
   genreIds = [],
   keywordIds = [],
+  withoutGenreIds = [],
   certificationLte = "",
   ratingMin = null,
   ratingMax = null,
@@ -122,6 +123,8 @@ export async function discoverTitles({
         withGenres: Array.isArray(genreIds) && genreIds.length ? genreIds.join(",") : "",
         voteAverageGte: ratingMin,
         voteAverageLte: ratingMax,
+        withoutGenres:
+          Array.isArray(withoutGenreIds) && withoutGenreIds.length ? withoutGenreIds.join(",") : "",
         voteCountGte: minVotes,
         // Pipe = OR across keywords.
         withKeywords: Array.isArray(keywordIds) && keywordIds.length ? keywordIds.join("|") : ""
