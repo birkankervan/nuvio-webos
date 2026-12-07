@@ -90,6 +90,8 @@ const WEBOS_NON_RESTORABLE_ROUTES = new Set([
   "addonOrder",
   "collections",
   "collectionEditor",
+  // Explore has no sidebar; reopening the app straight into it strands the user.
+  "explore",
   "detail",
   "player",
   "stream",
@@ -159,6 +161,7 @@ Object.assign(Router, {
       () => import("../screens/search/discoverScreen.js"),
       "DiscoverScreen"
     ),
+    explore: createLazyRoute(() => import("../screens/explore/exploreScreen.js"), "ExploreScreen"),
     settings: createLazyRoute(
       () => import("../screens/settings/settingsScreen.js"),
       "SettingsScreen"

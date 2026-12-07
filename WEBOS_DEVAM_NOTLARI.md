@@ -2305,3 +2305,51 @@ Samsung'a 1.3.11 kurulmadı.
 - Doğrulama: 614/614 node test, test:perf 204/204, lint, prettier, package:webos OK. TV (nuvio-lg-145): Home, IPTV (son kanal + EPG + önizleme), sidebar->Home dönüşü OK; birkan etiketi yok.
 - Açık risk: fork'un eski boundedCache boyut testleri upstream testiyle değişti; sign-out cleanup ve player kanal paneli bu merge sonrası TV'de ayrıca denenmedi.
 - Sonraki adım: kullanıcı onayıyla merge commit + push (personal/merge/upstream-1.4.4).
+
+## MAC-MUTE IPTV önizleme mute kanal değişiminde açılıyor (2026-12-03)
+
+- Sorun: macOS IPTV küçük player'da mute → kanal değişince ses geri geliyor, ikon sessiz kalıyor.
+- Kök neden (NuvioDesktop, `player_bridge.mm`): mute = `ao-volume` 0 (avfoundation). `loadfile replace` yeni AVFoundation renderer'ı tam sesle açıyor; `current-ao` değişmediği için yeniden uygulama tetiklenmiyor, HUD 0 okumaya devam ediyor.
+- Düzeltme: `drainMpvEvents` içine `MPV_EVENT_AUDIO_RECONFIG` → avfoundation ise `applyVolumeSplit(_requestedVolumePercent)`. Tam player zap'ini de kapsar. Commit yok.
+- nuvio (TV/web) reposunda değişiklik yok (JS startup gate denemesi geri alındı; macOS'u etkilemiyordu).
+- Doğrulama: `buildMacosPlayerBridge` OK. `createReleaseDistributable` yine bayat dylib paketledi (342880 B); yeni dylib (344744 B) build çıktısındaki Nuvio.app'e elle kopyalandı + ad-hoc imza OK. /Applications kurulumu auto-mode izin engeline takıldı; kullanıcı kuracak. Elle mute+kanal değişimi testi yapılmadı.
+- 2026-12-03: kullanıcı kurdu, elle doğruladı (mute kanal değişiminde korunuyor). NuvioDesktop Dev `0c68089a5` commit edildi, personal/Dev ve personal/main (merge 6cc3f5106) pushlandı; release notu main-20261203-6cc3f51 otomatik oluştu. Not: "origin" dediğinde kullanıcı kendi fork’unu (personal) kastediyor; NuvioMedia upstream yalnız pull kaynağı.
+
+## MAC-IPTV-FREEZE PLAYHOUSE HD donma analizi (2026-12-04)
+
+- Hesap: max_connections=1. Sağlayıcı kapanan bağlantıyı ~2-3 dk geç düşürüyor; uygulama tek kanal açtığında sayaç 3'e çıktı.
+- Uygulama oynarken (lsof, 40 sn): her playlist döngüsünde 3-4 yeni TCP bağlantısı; sunucu ikisini hemen kapatıyor, uygulama CLOSE_WAIT'te bırakıyor; arada SYN_SENT (sunucu geç cevap) görüldü.
+- Hipotezler: (1) kaynak/sağlayıcı yayının kendisi takılıyor, (2) ffmpeg HLS bağlantı patlaması tek-bağlantı limitine çarpıp reddediliyor, (3) preview profili 2 sn readahead ile çok ince tampon.
+- Dikkat: ölçüm scripti (scratchpad, kimlik basmaz) bağlantı doluyken çalıştırılınca 404 alır; uygulama kapalı ve sayaç 0 olmadan yayın ucuna istek atma (flood riski).
+- Ölçüm (tek bağlantı, 100 sn): kaynak sağlam. 10 sn segment, 8,3 Mbit/s, segment ~0,7 sn'de iniyor, playlist düzenli.
+- ffmpeg -re ile: live_start_index=-1 (önizleme ayarı) 19,5 sn sonra 10,9 sn dondu; -3 ile 20 sn'de takılma yok (kısa koşu, sağlayıcı önceki oturumu sayıp kesti, sonra 403 verdi; istek atmayı bıraktım).
+- Kök neden: preview `live_start_index=-1` ile canlı uçtan başlıyor; 10 sn segmentte tampon sıfır. 88ca6bbd6'daki runtime setLiveTuning -3'ü açık akışa uygulamıyor, devredilen çekirdek tam ekranda da uçta kalıyordu.
+- Düzeltme (NuvioDesktop player_bridge.mm): -1 dayatması iki yerden kaldırıldı, ffmpeg varsayılanı -3 kullanılıyor. Native build + release paket + yeni dylib + imza OK. Kurulum ve elle test kullanıcıda; commit yok.
+- 2026-12-04 ek: -3 düzeltmesi yetmedi, kullanıcı "her 10 sn donuyor" dedi. Gerçek neden: HLS'te playlist yenileme ile segment indirme aynı anda 2 bağlantı açıyor, max_connections=1 sağlayıcı reddediyor (benim scriptim istekleri sıralı attığı için görmedi). Düzeltme: IptvApi.kt canlı URL `.m3u8` → `.ts` (tek kesintisiz MPEG-TS bağlantısı). Paket+imza OK, jar'da `.ts` doğrulandı. .ts sağlayıcıda ayrıca ölçülmedi (uygulama açıktı); kurulum ve elle test kullanıcıda; commit yok.
+
+### MAC-IPTV-FREEZE devam (2026-12-04)
+
+- `.ts` tek bağlantı doğrulandı (kopma yok) ama tam ekranda periyodik donma sürdü.
+- mpv log (NSUserDefaults `MpvLogFile` debug anahtarı eklendi): donma = ağ tamponu underrun; sağlayıcı 10 sn'lik segment patlamalarıyla, ~12 sn'ye varan boşluklarla gönderiyor; 4 sn cache-pause-wait ile ~8 sn yedekle devam edip 8 sn sonra yine bitiyordu.
+- Düzeltme (NuvioDesktop player_bridge.mm setLiveTuning full): cache-pause-wait 15, demuxer-readahead-secs 60. Derlendi, kullanıcı kurulumu ve testi bekliyor. Commit yok.
+- Ölçüm (uygulama kapalı, active_cons 0): `.ts` akışı canlı hızın %82'si (10 sn parça / ~12,2 sn) → her oynatıcıda er geç donar; `.ts` geri alındı.
+- HLS playlist canlı hızda ilerliyor, 60 sn geçmiş anında iniyor. ffmpeg HLS `http_multiple=0,http_persistent=0` + live_start_index -3 ile 150 sn testte 0 donma.
+- Yeni durum: IptvApi.kt orijinal `.m3u8`; player_bridge.mm preview'da `demuxer-lavf-o http_multiple=0,http_persistent=0`, full live cache-pause-wait 15 / readahead 60, `MpvLogFile` debug anahtarı. Paket derlendi; kullanıcı kurulumu/testi bekleniyor. Commit yok.
+- ffmpeg matris (150 sn, -re, live_start_index -3): HLS varsayılan seçenekler 115970 ve 270752'de 0 donma / 0 403. `http_multiple=0` (+/- `http_persistent=0`) 403 ile düşüyor → kaldırıldı.
+- Güncel paket: `.m3u8` + ffmpeg varsayılan HLS + -3 başlangıç (eski -1 kaldırıldı), full live readahead 30 / cache-pause-wait 4, `MpvLogFile` debug anahtarı. Kullanıcı testi bekliyor; commit yok.
+
+## KESIF+ tür/puan keşif + rastgele öneri (2026-12-07, başladı)
+
+- Plan: plans/2026-12-07-kesif-plus-roadmap.md (aktif). Veri kaynağı TMDB discover (collection helper'ındaki `fetchTmdbSourceItems`/`applyTmdbDiscoverFilters` yeniden kullanılacak).
+- Sahip: root review/TV; kod Sonnet subagent. Sonnet dosya sınırı: js/ui/screens/search/_, js/ui/screens/explore/_ (yeni), js/core/tmdb/tmdbDiscover.js (yeni), router.js explore route, css (yeni explore css + discover rozet), collection helper-03 taşıma importu.
+- F0 poster hatası: iki şüpheli (Discover hydrator zamanlaması / tvArtworkLazyLoader çift sahiplik), TV'de CDP ile ayrılmadı; tahminle düzeltme yok.
+- Sonraki adım: Sonnet F1+F2 teslimi → root review → test/lint/package → F0 TV teşhisi + F5 kabul. Commit yok.
+- 2026-12-08: F1+F2 kodlandı (Sonnet) + root düzeltmeleri (Explore doğrudan TMDB_API_KEY; router `!Screen.mount && Screen.load` guard'ı; #explore shell div'i; tmdbDiscover testi test:perf'te). Test/lint/package OK, LG'ye kuruldu, CDP ile Explore akışı doğrulandı (detay: plan Günlük). Açık: art arda Back yalnız gerçek kumandayla doğrulanabilir (sentetik olay Library'de de aynı); F0 gri poster varsayılan açılışta üretilemedi, kullanıcıdan adım lazım. Sonraki: kullanıcı kumanda testi → F3 keyword/kısayollar + TR string'ler. Commit yok.
+- 2026-12-08 QA: subagent 10/10 PASS (TV screenshot). Açık UX: seçili çip≈odak halkası, Min/Max seçili görünmüyor, İngilizce metin, çıplak '20'. F0 kalıcı gri üretilemedi. Commit yok.
+- 2026-12-08: Explore UX düzeltmeleri + TR string + uygulama dili ile TMDB (detay plan Günlük). TV screenshot doğrulandı. Açık soru: detay açıklamaları İngilizce → mevcut Ayarlar>Entegrasyonlar>TMDB (aç + dil Türkçe) ile çözülür; TV'de TMDB kapalı. Commit yok.
+- 2026-12-08: Kullanıcı isteğiyle TV'de Ayarlar>Entegrasyonlar>TMDB: Zenginleştirme AÇIK, Dil Turkish, Temel Bilgiler AÇIK (diğerleri dokunulmadı). Library'den detay: açıklama Türkçe (screenshot shots/13). Yeni hata: detayda türler iki kez yazıyor ('Bilim Kurgu • Aksiyon • Macera • Bilim-Kurgu • Aksiyon • Macera') — addon türleri ile TMDB türleri birleşirken tekilleştirme yok gibi, kod incelenmedi.
+- 2026-12-08: Tür tekrarı düzeltildi: kök neden mergeGenreLists ham metinle tekilleştiriyordu (addon İngilizce 'Science Fiction', TMDB Türkçe 'Bilim-Kurgu'; ekranda ikisi de Türkçeleşip tekrar). Artık localizedGenreLabel + boşluk/tire yok sayan anahtarla tekilleştiriyor (metaDetailsScreenHelpers-04). Test/lint/package OK, LG'de Spider-Man detayı 'Bilim Kurgu • Aksiyon • Macera' (DOM'dan okundu). Kütüphanede tek başlık var, başka başlık denenmedi. Commit yok.
+- 2026-12-08 F3 (kısmi): Keşfet+'a Erotik çipi (TMDB keyword 256466|190370|155477|302868|298666, OR; seçiliyken oy alt sınırı 20; include_adult=false). tmdbDiscover keywordIds parametresi + test (7/7). Yetişkin anahtarı kullanıcı isteğiyle eklenmedi; profil kısıtı yok. LG'de doğrulandı: çip seçili, 20 sonuç, 12/12 poster yüklü (shots/15_erotic.png). Türkçe başlığı olmayanlar orijinal dilde (Çince/Korece) görünüyor. Commit yok.
+- 2026-12-08: Keşfet+ tür çipleri (Erotik dahil) uygulama diline göre alfabetik (localeCompare). Lint/test/package OK, LG'ye kuruldu. TV'de sıralama okunamadı: test sırasında TV'de fiziksel kumanda kullanımı oldu (detay sayfası açıldı), ölçüm bırakıldı; sıralama Node'da tr locale ile doğrulandı. Commit yok.
+- 2026-12-08: Nymphomaniac sorusu: TMDB türü Dram(+Gizem), erotic anahtar kelimesi yok; Vol I softcore ile listedeydi ama Popüler sırada 319. Erotik anahtar kelimelerine eroticism(1664), nymphomaniac(9838), bdsm(158713), unsimulated sex(282903) eklendi (genel 'sex' gürültü yüzünden alınmadı); ~670 film. Mod çipi Popüler → En çok oylanan (vote_count.desc) → Rastgele; En çok oylananda Nymphomaniac Vol I 11., Vol II 13. (TMDB API ile doğrulandı). Test 8/8, lint, package OK, LG'ye kuruldu; TV'de ekran kontrolü yapılmadı (TV başkası tarafından kullanılıyor olabilir). Commit yok.
+- 2026-12-08 kapanış: subagent QA düzeltmeleri (Back sonrası odak ortalanıyor, Çocuklar çipi dizi modunda gizli, dizi Erotik'te animasyon hariç, puan aralığı geçersizse sıfırlanıyor, çip aralığı/2 satır başlık, IPTV + detay durum etiketi Türkçe, explore resume-route'tan çıkarıldı → uygulama Home'da açılır). TV'de screenshot ile doğrulandı. TMDB Modern Ana Sayfa + İzlemeye Devam Et zenginleştirme açıldı; hero Türkçe (TMDB'de TR özeti olmayan başlıklar İngilizce kalır, veri sınırı). Upstream 1.5.5 merge edildi; commit + personal push + pre-release yapıldı. Açık: F0 kalıcı gri poster üretilemedi; Erotik'te profil kısıtı yok; süreler 'h/m' formatında (upstream).

@@ -150,7 +150,8 @@ export function createRouterMethods02() {
       }
 
       const requestId = (this.navigationRequestId = (this.navigationRequestId || 0) + 1);
-      if (Screen.load) {
+      // A loaded screen may have its own load() (Explore fetches with it).
+      if (!Screen.mount && Screen.load) {
         try {
           Screen = await Screen.load();
         } catch (error) {

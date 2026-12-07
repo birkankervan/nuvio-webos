@@ -25,6 +25,7 @@ export function createSearchScreenMethods06() {
       if (action === "openDetail") this.openDetailFromNode(node);
       if (action === "openCatalogSeeAll") this.openCatalogSeeAllFromNode(node);
       if (action === "openDiscover" && this.layoutPrefs?.discoverLocation === "in_search") Router.navigate("discover");
+      if (action === "openExplore") Router.navigate("explore");
       if (action === "openVoice") this.handleVoiceSearch();
       if (action === "runRecentSearch") void this.runRecentSearchFromNode(node);
       if (action === "clearSearchHistory") this.clearSearchHistory();
@@ -288,6 +289,7 @@ export function createSearchScreenMethods06() {
       const action = String(current.dataset.action || "");
       if (
         action === "openDiscover" ||
+        action === "openExplore" ||
         action === "openVoice" ||
         action === "openDetail" ||
         action === "openCatalogSeeAll" ||

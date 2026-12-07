@@ -77,7 +77,7 @@ export function createSearchScreenMethods03() {
               pillIconOnly: Boolean(this.pillIconOnly)
             })}
             <main class="home-main search-content">
-              <section class="search-header${this.layoutPrefs?.discoverLocation === "in_search" ? "" : " no-discover"}${this.voiceSearchSupported ? "" : " no-voice"}">
+              <section class="search-header${this.layoutPrefs?.discoverLocation === "in_search" ? "" : " no-discover"}${this.voiceSearchSupported ? "" : " no-voice"}" style="grid-template-columns: repeat(${1 + (this.layoutPrefs?.discoverLocation === "in_search" ? 1 : 0) + (this.voiceSearchSupported ? 1 : 0)}, 110px) minmax(0, 1fr)">
                 ${
                   this.layoutPrefs?.discoverLocation === "in_search"
                     ? `
@@ -87,6 +87,11 @@ export function createSearchScreenMethods03() {
                 `
                     : ""
                 }
+                <button class="search-explore-btn focusable" data-action="openExplore" aria-label="${escapeHtml(t("explore_title", {}, "Explore"))}">
+                  <svg class="search-action-icon" viewBox="0 0 24 24" width="54" height="54" fill="currentColor" aria-hidden="true">
+                    <path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM7.5 18a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0-9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5 4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5 4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0-9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
+                  </svg>
+                </button>
                 ${
                   this.voiceSearchSupported
                     ? `<button
@@ -245,6 +250,7 @@ export function createSearchScreenMethods03() {
     buildNavigationModel() {
       const header = [
         this.container?.querySelector(".search-discover-btn.focusable"),
+        this.container?.querySelector(".search-explore-btn.focusable"),
         this.container?.querySelector(".search-voice-btn.focusable"),
         this.container?.querySelector("#searchInput.focusable")
       ].filter(Boolean);

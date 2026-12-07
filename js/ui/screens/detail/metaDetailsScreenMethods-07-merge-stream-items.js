@@ -318,9 +318,10 @@ export function createMetaDetailsScreenMethods07() {
         .trim()
         .toUpperCase();
       const ageRating = String(meta?.ageRating || "").trim();
-      const status = String(meta?.status || "")
-        .trim()
-        .toUpperCase();
+      const rawStatus = String(meta?.status || "").trim();
+      // TMDB status values (Released, Ended, Returning Series…) are English;
+      // show the translated label when one exists.
+      const status = (rawStatus ? t(`detail.status.${rawStatus.toLowerCase().replace(/[^a-z]+/g, "_")}`, {}, rawStatus) : "").toUpperCase();
       const primaryParts = [
         genresText ? `<span class="detail-meta-genres">${escapeHtml(genresText)}</span>` : "",
         yearText ? `<span>${escapeHtml(yearText)}</span>` : "",

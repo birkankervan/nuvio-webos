@@ -1557,3 +1557,25 @@ Samsung'a 1.3.11 kurulmadı.
 - Desktop ShelfComponents.kt commitsiz rozet değişikliği korunacak (stash → merge → pop).
 - TV (tv-merge subagent, root review): tek conflict package.json (upstream test listeleri + fork install:macos). Router iptv, player IPTV Back/kanal paneli, Home-19 data window sync, poster-frame focus token korundu. lint OK, npm test 522/522, package:webos 1.5.3. TV IP .146→.145 değişmişti, ares cihaz host güncellendi; kuruldu, CDP: Home 3 satır, hero, odak, birkan yok. Risk: upstream video pointer tıkı pause'u kanal paneliyle denenmedi; upstream session backup/IndexedDB TV'de denenmedi.
 - Mac (mac-merge subagent): conflict yok (5 upstream dosyası, fork dışı). Build OK, /Applications/Nuvio.app 1.1.41 kuruldu, açılıyor. Merge `880d2d460`. Desktop testleri koşulmadı; IPTV/handoff elle denenmedi. ShelfComponents rozeti commitsiz kaldı.
+- 2026-12-02: kullanıcı isteğiyle personal/main iki repoda da merge edildi ve pushlandı (TV d428bc70, Desktop da9a00d45); main push ön sürüm release workflow'unu tetikler.
+
+- 2026-12-03 MAC-MUTE: IPTV önizleme mute kanal değişiminde açılıyordu; NuvioDesktop player_bridge.mm AUDIO_RECONFIG’de istenen sesi yeniden uyguluyor. Kullanıcı kurup doğruladı; NuvioDesktop Dev 0c68089a5 commit, personal/Dev + personal/main (merge 6cc3f5106) pushlandı, pre-release main-20261203-6cc3f51 oluştu.
+
+- 2026-12-04 MAC-IPTV-FREEZE: 10 sn segmentli kanallar donuyordu; preview live_start_index=-1 kaldırıldı (varsayılan -3). Build OK, kurulum/elle test kullanıcıda, commit yok.
+- MAC-IPTV-FREEZE: underrun kanıtlandı, cache-pause-wait 15 / readahead 60 denemesi kullanıcı testinde (2026-12-04).
+- MAC-IPTV-FREEZE: .ts sağlayıcıda %82 hız (kök neden); HLS tek bağlantı (http_multiple=0) 0 donma ölçüldü, uygulama testi bekliyor (2026-12-04).
+- MAC-IPTV-FREEZE: http_multiple=0,http_persistent=0 build uygulamada başarısız (playlist reload 403 → player yeniden başlıyor, kanal 115970). Kullanıcı geri alınmasını istedi. ffmpeg ile HLS seçenek matrisi (default / multiple=0+persistent=0 / multiple=0) iki kanalda ölçülüyor (2026-12-04).
+- 2026-12-04 MAC-IPTV-FREEZE: kullanıcı Mac'te 'büyük oranda düzeldi' dedi (HLS varsayılan + -3 + full readahead 30). MpvLogFile defaults anahtarı silindi. NuvioDesktop commit bekliyor. TV kod incelemesi: webOS canlı HLS hls.js ile (AVPlay webOS'ta kapalı), varsayılan liveSyncDurationCount 3 + initialLiveManifestSize 3 + maxBuffer 50 → Mac'te ölçülen en iyi ayarla aynı; .ts yalnız hesapta m3u8 yoksa. Risk: önizleme stop → tam ekran yeni bağlantı (max_connections=1, sağlayıcı sayacı gecikmeli). TV'de runtime ölçüm yapılmadı.
+- 2026-12-04 MAC-IPTV-FREEZE: NuvioDesktop Dev d30babf90 commit; personal/Dev ve personal/main (fast-forward) pushlandı.
+
+## KESIF+ (2026-12-07)
+
+| İş                                                               | Sahip       | Durum                                                            |
+| ---------------------------------------------------------------- | ----------- | ---------------------------------------------------------------- |
+| F0 Discover poster yüklenmeme teşhisi (TV/CDP)                   | root        | üretilemedi (yalnız 2-6 sn geçici gri); kullanıcı adımı bekliyor |
+| F1 Discover puan rozeti                                          | Sonnet      | TV doğrulandı                                                    |
+| F2 KESIF+ ekranı (TMDB tür+puan, göz at/en çok oylanan/rastgele) | Sonnet+root | TV doğrulandı                                                    |
+| F3 Erotik + Çocuk çipleri, alfabetik sıralama                    | root        | TV doğrulandı                                                    |
+| F5 TV kabulü + subagent QA düzeltmeleri                          | root        | TV doğrulandı; commit + release                                  |
+
+- 2026-12-08 KESIF+ kapanış: subagent QA bulguları (Back sonrası odak ekran dışı, Çocuk/Çocuklar tekrar, dizi Erotik'te anime, min>max, çip aralığı, 2 satır başlık, dil karışıklığı: IPTV ve detay durum etiketi) düzeltildi; explore webOS resume route'tan çıkarıldı. Lint/prettier/test 0 fail, LG'de screenshot ile doğrulandı. Upstream 1.5.5 merge'lü; personal/main'e push + pre-release.

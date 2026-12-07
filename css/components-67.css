@@ -1,0 +1,72 @@
+/* Explore (KESIF+) screen */
+.explore-shell {
+  position: relative;
+  overflow: hidden;
+}
+
+.explore-main {
+  position: relative;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 22px 48px 56px;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+
+.explore-main::-webkit-scrollbar {
+  display: none;
+}
+
+.explore-strip {
+  margin-bottom: 20px;
+}
+
+.explore-strip-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.explore-chip {
+  margin: 0 14px 12px 0;
+  padding: 10px 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-color);
+  font-size: 24px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.explore-chip.selected {
+  background: #f2f2f2;
+  border-color: #f2f2f2;
+  color: #111;
+  font-weight: 600;
+}
+
+.explore-chip.focused {
+  border-color: transparent;
+  box-shadow: 0 0 0 4px var(--secondary-color);
+  transform: scale(1.04);
+}
+
+.explore-grid {
+  margin-top: 8px;
+}
+
+/* Keep the header height when the result count is empty. */
+.explore-shell .seeall-subtitle {
+  min-height: 1.4em;
+}
+
+/* Two-line titles: long Turkish titles were cut after one line. */
+.explore-card .seeall-card-title {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

@@ -298,14 +298,14 @@ export function createPlayerScreenMethods21() {
         const targetRoute = shouldReturnToIptv
           ? "iptv"
           : shouldReturnToHome
-          ? "home"
-          : shouldReturnToLibrary
-            ? "library"
-            : shouldReturnToStream
-              ? "stream"
-              : this.params?.itemId
-                ? "detail"
-                : "home";
+            ? "home"
+            : shouldReturnToLibrary
+              ? "library"
+              : shouldReturnToStream
+                ? "stream"
+                : this.params?.itemId
+                  ? "detail"
+                  : "home";
         const targetParams =
           targetRoute === "library" || targetRoute === "iptv"
             ? {}

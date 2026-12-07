@@ -151,7 +151,11 @@ export function mergeGenreLists(primary = [], fallback = []) {
   return [...(Array.isArray(primary) ? primary : []), ...(Array.isArray(fallback) ? fallback : [])]
     .map((genre) => String(genre || "").trim())
     .filter((genre) => {
-      const key = genre.toLowerCase();
+      // Addon genres are English and TMDB genres arrive localized
+      // ("Science Fiction" vs "Bilim-Kurgu"); compare the shown label.
+      const key = localizedGenreLabel(genre)
+        .toLocaleLowerCase()
+        .replace(/[\s\-_.&]+/g, "");
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
