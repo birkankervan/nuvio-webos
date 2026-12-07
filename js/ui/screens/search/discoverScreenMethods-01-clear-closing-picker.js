@@ -1,6 +1,7 @@
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./discoverScreen.js";
+import { renderDiscoverRatingBadge } from "./discoverRatingBadge.js";
 
 export function createDiscoverScreenMethods01() {
   const {
@@ -352,6 +353,7 @@ export function createDiscoverScreenMethods01() {
                            : `<div class="seeall-card-poster placeholder"></div>`
                        }
                        ${isTitleItemWatched(item, this.watchedTitleIds) ? renderTitleWatchedBadge() : ""}
+                       ${renderDiscoverRatingBadge(item, this.layoutPrefs)}
                      </div>
                      ${
                        this.layoutPrefs?.posterLabelsEnabled !== false

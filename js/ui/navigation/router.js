@@ -159,6 +159,7 @@ Object.assign(Router, {
       () => import("../screens/search/discoverScreen.js"),
       "DiscoverScreen"
     ),
+    explore: createLazyRoute(() => import("../screens/explore/exploreScreen.js"), "ExploreScreen"),
     settings: createLazyRoute(
       () => import("../screens/settings/settingsScreen.js"),
       "SettingsScreen"

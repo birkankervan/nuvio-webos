@@ -153,6 +153,7 @@
 }
 
 .search-discover-btn,
+.search-explore-btn,
 .search-voice-btn {
   width: 110px;
   height: 110px;
@@ -193,6 +194,7 @@
 }
 
 .search-discover-btn.focused,
+.search-explore-btn.focused,
 .search-voice-btn.focused,
 .search-input-field.focused {
   border-color: var(--secondary-color);

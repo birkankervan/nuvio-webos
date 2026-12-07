@@ -3519,4 +3519,18 @@
     <string name="library_empty_local_hint">Filtrelerinizi değiştirin veya buradakileri görmek için favorilerinizi kaydetmeye başlayın</string>
     <string name="library_empty_trakt_hint">Filtrelerinizi değiştirin veya ayrıntılarda + kullanarak öğeleri izlenecekler listesine veya listelere ekleyin</string>
     <string name="library_empty_simkl_hint">Filtrelerinizi değiştirin veya ayrıntılarda + kullanarak öğeleri bir Simkl durumuna ekleyin</string>
+    <string name="explore_title">Keşfet+</string>
+    <string name="explore_any">Hepsi</string>
+    <string name="explore_count">{{count}} yapım</string>
+    <string name="explore_empty">Bu filtrelere uyan yapım yok</string>
+    <string name="explore_error">Yapımlar yüklenemedi</string>
+    <string name="explore_max_rating">En çok ★</string>
+    <string name="explore_min_rating">En az ★</string>
+    <string name="explore_mode_browse">Popüler</string>
+    <string name="explore_mode_random">Rastgele</string>
+    <string name="explore_no_tmdb">Bu sürümde TMDB anahtarı yok.</string>
+    <string name="explore_shuffle">Karıştır</string>
+    <string name="explore_erotic">Erotik</string>
+    <string name="explore_mode_top">En çok oylanan</string>
+    <string name="explore_kids">Çocuk</string>
 </resources>

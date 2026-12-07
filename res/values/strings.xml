@@ -3597,4 +3597,18 @@
     <string name="addon_tracking_consent_checkbox">I agree to share my watch activity and library with this addon</string>
     <string name="addon_tracking_consent_cancel">Cancel</string>
     <string name="addon_tracking_consent_install">Install</string>
+    <string name="explore_title">Explore</string>
+    <string name="explore_any">Any</string>
+    <string name="explore_count">{{count}} titles</string>
+    <string name="explore_empty">No titles match these filters</string>
+    <string name="explore_error">Could not load titles</string>
+    <string name="explore_max_rating">Max ★</string>
+    <string name="explore_min_rating">Min ★</string>
+    <string name="explore_mode_browse">Browse</string>
+    <string name="explore_mode_random">Random</string>
+    <string name="explore_no_tmdb">TMDB key is missing in this build.</string>
+    <string name="explore_shuffle">Shuffle</string>
+    <string name="explore_erotic">Erotic</string>
+    <string name="explore_mode_top">Most voted</string>
+    <string name="explore_kids">Kids</string>
 </resources>
