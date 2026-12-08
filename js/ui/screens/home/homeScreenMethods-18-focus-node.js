@@ -277,7 +277,8 @@ export function createHomeScreenMethods18() {
         rows,
         tracks,
         rowSectionByKey,
-        rowNodesByRowKey
+        rowNodesByRowKey,
+        gridColumnCount: this.homeGridColumnCount
       };
       this.homeRowVirtualizer?.refresh();
       if (!this.lastMainFocus || !this.container?.contains(this.lastMainFocus) || !this.isMainNode(this.lastMainFocus)) {

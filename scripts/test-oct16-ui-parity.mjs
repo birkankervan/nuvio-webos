@@ -82,7 +82,8 @@ const fixtures = {
   isPerformanceConstrainedRuntime: () => false,
   escapeHtml: String,
   contentTextDirection: () => "ltr",
-  findStreamVirtualIndex: () => 0
+  findStreamVirtualIndex: () => 0,
+  updateKeyedDom: () => false
 };
 const context = vm.createContext({
   fixtures,

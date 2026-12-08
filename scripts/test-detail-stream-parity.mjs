@@ -78,7 +78,7 @@ const bundle = await build({
               (all, names, source) =>
                 /(?:episodeCardMetadata|watchProgress|streamDisplayText)\.js$/.test(source)
                   ? all
-                  : `const {${names}} = fixtures;`
+                  : `const {${names.replace(/\bas\b/g, ":")}} = fixtures;`
             );
             return { contents, loader: "js" };
           }
@@ -89,6 +89,9 @@ const bundle = await build({
 });
 let normalizeLayout;
 const fixtures = {
+  updateKeyedDom: (container, markup) => {
+    container.innerHTML = markup;
+  },
   LayoutPreferences: { get: () => ({ posterCardCornerRadiusDp: 12 }) },
   Environment: { isWebOS: () => false },
   renderStreamBadges: (_stream, _enabled, settings) =>
@@ -185,7 +188,7 @@ assert.doesNotMatch(
   /border-radius|padding:/
 );
 assert.doesNotMatch(ruleBody(streamCss, ".legacy-webos .stream-route-list"), /padding:/);
-// The constrained profile animates every property for 140ms. The manual
+// The constrained focus transition covers transform for 140ms. The manual
 // webOS scroller feeds focus scrolling from row rects right after the
 // transform, so it must move without a transition.
 assert.match(

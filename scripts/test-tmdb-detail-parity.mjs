@@ -114,10 +114,19 @@ export const TV_LOGIN_WEB_BASE_URL = "";`
     },
     setTimeout: (fn, ms) => {
       const id = ++timerId;
+      if (!ms) {
+        Promise.resolve().then(fn);
+        return id;
+      }
       timers.set(id, { fn, at: clock + ms });
       return id;
     },
-    clearTimeout: (id) => timers.delete(id)
+    clearTimeout: (id) => timers.delete(id),
+    // The detail paint yield (rAF + 0 ms timeout) has no clock to wait for.
+    requestAnimationFrame: (fn) => {
+      Promise.resolve().then(fn);
+      return 0;
+    }
   });
   vm.runInContext(bundle.outputFiles[0].text, context);
   const timeoutSource = await readFile(

@@ -169,6 +169,7 @@ async function setup({ settings, metaRepository }) {
     episodes: [],
     renders: 0,
     isExternalFrameMode: () => false,
+    isLocalOnlyMedia: () => false,
     renderPauseOverlay() {
       this.renders += 1;
     },

@@ -1,6 +1,6 @@
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
-import { hasMountedHomeDom, updateHomeDom } from "./homeDomUpdate.js";
+import { hasMountedHomeDom, shouldRefreshHomeDomDerivedSetup, updateHomeDom } from "./homeDomUpdate.js";
 import { HomeRowVirtualizer } from "./homeRowVirtualizer.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 import { supportsHomeGridRowWindow } from "./homeRowWindow.js";
@@ -77,9 +77,6 @@ export function createHomeScreenMethods23() {
         !this.isRestoringFocusFromBack &&
         !this.pendingBackFocusState
       );
-      this.teardownModernTrackScrollPagination();
-      this.teardownContinueWatchingProgressiveRendering();
-      this.invalidateNavigationModel();
       const backFocusState = this.isRestoringFocusFromBack ? this.pendingBackFocusState || this.readStoredReturnFocusState() || null : null;
       const liveFocusState = this.captureCurrentFocusState();
       const savedFocusState = this.savedFocusStates?.[this.layoutMode] || null;
@@ -385,6 +382,26 @@ export function createHomeScreenMethods23() {
         // geometric grouping and no row window.
         this.homeGridColumnCount = supportsHomeGridRowWindow() ? gridColumnCount : null;
       }
+      // A Grid model is grouped by the measured column count, so it is only
+      // reusable while that measurement (or the geometric fallback DOM) is the
+      // one the model was built from.
+      const gridModelStale =
+        this.layoutMode === "grid" && (!this.homeGridColumnCount || this.navModel?.gridColumnCount !== this.homeGridColumnCount);
+      // Read the model before the teardown below: an unchanged render must keep
+      // the mounted model instead of invalidating it and rebuilding it.
+      const navigationModelValid =
+        Boolean(this.navModel) && this.navModel.domVersion === Number(this.navigationDomVersion || 0) && !gridModelStale;
+      // Background updates often reproduce the mounted markup exactly. The DOM,
+      // navigation model and image index are still valid then, so only a real
+      // markup change or an invalidated model needs the DOM-derived setup.
+      // The data window patches rows outside this markup comparison, so it
+      // always takes the full setup.
+      const refreshDomDerivedSetup =
+        Boolean(this.homeDataWindow) ||
+        shouldRefreshHomeDomDerivedSetup({
+          markupUnchanged: markupUnchanged && canUpdateInPlace,
+          navigationModelValid
+        });
       const focusSurvived = Boolean(
         updatedInPlace &&
         liveFocusedNode?.isConnected &&
@@ -404,19 +421,24 @@ export function createHomeScreenMethods23() {
           this.container.querySelector(".home-screen-shell.home-layout-modern:not(.home-modern-landscape-posters)")
         );
       }
-      bindRootSidebarEvents(this.container, {
-        currentRoute: "home",
-        onSelectedAction: () => this.closeSidebarToContent(),
-        onExpandSidebar: () => this.openSidebar()
-      });
-      this.scheduleModernSidebarPillAutoCollapse();
+      if (refreshDomDerivedSetup) {
+        this.teardownModernTrackScrollPagination();
+        this.teardownContinueWatchingProgressiveRendering();
+        this.invalidateNavigationModel();
+        bindRootSidebarEvents(this.container, {
+          currentRoute: "home",
+          onSelectedAction: () => this.closeSidebarToContent(),
+          onExpandSidebar: () => this.openSidebar()
+        });
+        this.scheduleModernSidebarPillAutoCollapse();
 
-      if (this.homeDataWindow) this.attachDataHomeWindow();
-      this.buildNavigationModel();
-      this.bindHomeViewportEvents();
-      this.setupContinueWatchingProgressiveRendering();
-      if (this.layoutMode === "modern") {
-        this.setupModernTrackScrollPagination();
+        if (this.homeDataWindow) this.attachDataHomeWindow();
+        this.buildNavigationModel();
+        this.bindHomeViewportEvents();
+        this.setupContinueWatchingProgressiveRendering();
+        if (this.layoutMode === "modern") {
+          this.setupModernTrackScrollPagination();
+        }
       }
       const canAttemptRestore = Boolean(retainedFocusState);
       let restoredFocus = focusSurvived;
@@ -548,10 +570,14 @@ export function createHomeScreenMethods23() {
       this.homeRouteEnterPending = false;
       this.renderedLayoutMode = this.layoutMode;
       this.renderedDataHomeSettingsKey = this.getDataHomeRenderSettingsKey();
-      this.ensureHomeTruncationObservers();
-      this.scheduleHomeTruncationUpdate();
+      if (refreshDomDerivedSetup) {
+        this.ensureHomeTruncationObservers();
+        this.scheduleHomeTruncationUpdate();
+      }
       void ensureHeroMdbListRatings.call(this);
-      this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
+      if (refreshDomDerivedSetup) {
+        this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
+      }
       this.scheduleReturnFocusRestore();
       this.setupHomeRowVirtualization();
       this.scheduleDetailScreenPrefetch();
