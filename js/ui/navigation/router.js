@@ -156,6 +156,10 @@ Object.assign(Router, {
       ? { iptv: createLazyRoute(() => import("../screens/iptv/iptvScreen.js"), "IptvScreen") }
       : {}),
     library: createLazyRoute(() => import("../screens/library/libraryScreen.js"), "LibraryScreen"),
+    calendar: createLazyRoute(
+      () => import("../screens/calendar/calendarScreen.js"),
+      "CalendarScreen"
+    ),
     search: createLazyRoute(() => import("../screens/search/searchScreen.js"), "SearchScreen"),
     discover: createLazyRoute(
       () => import("../screens/search/discoverScreen.js"),

@@ -82,7 +82,8 @@ const fixtures = {
   isPerformanceConstrainedRuntime: () => false,
   escapeHtml: String,
   contentTextDirection: () => "ltr",
-  findStreamVirtualIndex: () => 0
+  findStreamVirtualIndex: () => 0,
+  updateKeyedDom: () => false
 };
 const context = vm.createContext({
   fixtures,
@@ -352,7 +353,7 @@ for (const source of [null, { url: "trailer.mp4" }]) {
       focusedPosterBackdropTrailerPlaybackTarget: "hero_media_no_expand"
     },
     focusedPosterFlowToken: 1,
-    isModernPosterNode: () => true,
+    isExpandablePosterNode: () => true,
     isCollectionFolderNode: () => false,
     shouldSuppressAutomaticTrailerPlayback: () => false,
     getFocusedPosterFlowConfig: flowMethods.getFocusedPosterFlowConfig,

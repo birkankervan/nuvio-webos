@@ -13,10 +13,12 @@ export function createHomeScreenMethods14() {
 
   return {
     async activateFocusedPosterFlow(node, flowToken = Number(this.focusedPosterFlowToken || 0)) {
-      if (!this.isModernPosterNode(node) || !node.classList.contains("focused")) {
+      if (!this.isExpandablePosterNode(node) || !node.classList.contains("focused")) {
         return;
       }
-      if (this.isCollectionFolderNode(node)) {
+      // Android's Modern rows expand collection folders like catalog posters; Classic uses its
+      // own folder card, which only swaps the backdrop and the focus GIF.
+      if (this.isCollectionFolderNode(node) && this.layoutMode !== "modern") {
         this.collapseFocusedPoster(this.expandedPosterNode, {
           instant: true,
           preserveHeroMedia: this.shouldPreserveCollectionHeroMedia(node)
@@ -38,7 +40,7 @@ export function createHomeScreenMethods14() {
       if (!shouldPreviewTrailer) {
         return;
       }
-      const trailerDelayMs = this.getFocusedPosterTrailerDelayMs(trailerTarget);
+      const trailerDelayMs = this.getFocusedPosterTrailerDelayMs();
       if (trailerDelayMs > 0) {
         await new Promise((resolve) => {
           setTimeout(resolve, trailerDelayMs);
@@ -322,6 +324,7 @@ export function createHomeScreenMethods14() {
       if (typeof window !== "undefined") {
         this.boundHomeTruncationResizeHandler = () => {
           if (Router.getCurrent() === "home") this.scheduleHomeTruncationUpdate();
+          this.scheduleModernRowFadeUpdate?.({ refreshMetrics: true });
         };
         window.addEventListener("resize", this.boundHomeTruncationResizeHandler);
       }
