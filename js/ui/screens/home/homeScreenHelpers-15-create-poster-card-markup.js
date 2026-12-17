@@ -76,7 +76,12 @@ import { I18n } from "../../../i18n/index.js";
 
 import { localizedGenreLabel } from "../../../i18n/genreLabels.js";
 
-import { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
+import {
+  buildWatchedTitleIdSet,
+  isTitleItemWatched,
+  renderTitleStatusBadge,
+  renderTitleWatchedBadge
+} from "../../components/watchedTitleBadge.js";
 
 import { buildModernRowKey, MODERN_HOME_CONSTANTS, renderModernHomeLayout } from "./modernHomeLayout.js";
 
@@ -328,7 +333,13 @@ export function createPosterCardMarkup(
   const focusableClass = isLoading ? "" : " focusable";
   const loadingClass = isLoading ? " home-poster-card-loading" : "";
   const shouldShowLabels = showLabels && !isLoading && !suppressPosterText;
-  const watchedBadge = !isLoading && isTitleItemWatched(normalized, watchedTitleIds) ? renderTitleWatchedBadge() : "";
+  const watchedBadge = !isLoading
+    ? typeof renderTitleStatusBadge === "function"
+      ? renderTitleStatusBadge(normalized, watchedTitleIds)
+      : isTitleItemWatched(normalized, watchedTitleIds)
+        ? renderTitleWatchedBadge()
+        : ""
+    : "";
   const ratingBadge =
     !isLoading && normalized.imdbRating && showHomeRatings(cardSettings.homeImdbRatingsVisibility)
       ? `<div class="home-poster-rating" aria-hidden="true">★ ${escapeHtml(normalized.imdbRating)}</div>`

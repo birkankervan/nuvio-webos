@@ -2,7 +2,7 @@ import { BoundedCache } from "../../core/util/boundedCache.js";
 import { IptvSourcesStore, normalizeIptvServer } from "../local/iptvSourcesStore.js";
 import { IptvError, XtreamApi } from "../remote/api/xtreamApi.js";
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
-import { isAdultCategoryName, isAdultItemName } from "./iptvAdultFilter.js";
+import { isAdultCategoryName, isAdultItemName, LETTER_OR_DIGIT_RE } from "./iptvAdultFilter.js";
 
 const MAX_CACHED_CATALOGS = 8;
 const MAX_CACHED_CATEGORIES = 32;
@@ -39,7 +39,8 @@ const keepItems = (items, hiddenIds) =>
 // are category labels, so test them as such; plain titles like "Sex Education" stay.
 const keepLive = (items, hiddenIds) =>
   keepItems(items, hiddenIds).filter(
-    (item) => /^[\p{L}\p{N}]/u.test(item.name) || !isAdultCategoryName(item.name)
+    (item) =>
+      LETTER_OR_DIGIT_RE.test(String(item.name ?? "").charAt(0)) || !isAdultCategoryName(item.name)
   );
 
 export function createIptvRepository({ store = IptvSourcesStore, api = XtreamApi } = {}) {

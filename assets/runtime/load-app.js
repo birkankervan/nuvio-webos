@@ -4,6 +4,10 @@
   if (!isTizen && "noModule" in script) {
     script.type = "module";
     script.src = "app.module.js";
+  } else if (window.NuvioBootGuard && window.NuvioBootGuard.writeAppBundleScript) {
+    // Chromium < 56 gets app.bundle.legacy.js, newer engines app.bundle.js.
+    window.NuvioBootGuard.writeAppBundleScript(false);
+    return;
   } else {
     script.src = "app.bundle.js";
   }

@@ -1,5 +1,6 @@
 import { Router } from "../../navigation/routerState.js";
 import { IptvRepository } from "../../../data/repository/iptvRepository.js";
+import { LETTER_OR_DIGIT_RE } from "../../../data/repository/iptvAdultFilter.js";
 import {
   IptvProgressStore,
   iptvProgressKey,
@@ -263,7 +264,7 @@ export const iptvDetailMethods = {
     panel.body.querySelector(".iptv-live-cat").textContent = this.categoryNameOf(item);
     panel.body.querySelector(".iptv-live-initial").textContent =
       String(item.name || "")
-        .match(/[\p{L}\p{N}]/u)?.[0]
+        .match(LETTER_OR_DIGIT_RE)?.[0]
         ?.toUpperCase() || "#";
     loadInto(logo, logo.querySelector("img"), item.logo);
     this.panelTimer = setTimeout(() => this.loadEpg(item), PANEL_DEBOUNCE_MS);
@@ -408,7 +409,7 @@ export const iptvDetailMethods = {
     panel.body.querySelector(".iptv-panel-plot").textContent = info?.plot || "";
     panel.body.querySelector(".iptv-movie-initial").textContent =
       String(item.name || "")
-        .match(/[\p{L}\p{N}]/u)?.[0]
+        .match(LETTER_OR_DIGIT_RE)?.[0]
         ?.toUpperCase() || "#";
     loadInto(poster, poster.querySelector("img"), pick(item, info, "poster"));
     this.applyPanelFocus();
@@ -463,7 +464,7 @@ export const iptvDetailMethods = {
       <div class="iptv-panel-status"></div>`;
     panel.body.querySelector(".iptv-movie-initial").textContent =
       String(item.name || "")
-        .match(/[\p{L}\p{N}]/u)?.[0]
+        .match(LETTER_OR_DIGIT_RE)?.[0]
         ?.toUpperCase() || "#";
     this.fillSeriesHead();
     const restoring = this.restorePanel?.seriesId === item.id;

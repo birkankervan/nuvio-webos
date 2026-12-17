@@ -400,6 +400,7 @@ export function createHomeScreenMethods05() {
       }
       this.currentFocusedNode = next;
       if (next) this.homeDataWindow?.remember(next);
+      this.scheduleModernRowFadeUpdate?.();
     },
     setFocusedNode(target, { suppressDelegatedFocus = false } = {}) {
       if (target) this.homeRowVirtualizer?.mount(target);

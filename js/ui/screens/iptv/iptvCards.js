@@ -1,4 +1,5 @@
 import { progressRatio } from "./iptvDetail.js";
+import { LETTER_OR_DIGIT_RE, unicodeRegExp } from "../../../data/repository/iptvAdultFilter.js";
 
 // DOM factories/binders for the recycled IPTV list nodes. Built once per node;
 // binding only updates text/classes/src, so scrolling never recreates markup.
@@ -12,7 +13,7 @@ function el(tag, className, parent) {
 }
 
 function initialOf(name) {
-  const match = String(name || "").match(/[\p{L}\p{N}]/u);
+  const match = String(name || "").match(LETTER_OR_DIGIT_RE);
   return match ? match[0].toUpperCase() : "#";
 }
 
@@ -83,8 +84,15 @@ export function createItemRowNode() {
 // one decoration char, decorations framing both ends, or no letters/digits at all.
 // "+" is not decoration ("Premium+++"); single "|TR|" prefixes are not frames.
 // ponytail: name heuristic only; Xtream gives no other provider-independent signal.
-const SEPARATOR_RE =
-  /[\u2500-\u27BF]|([#=\-_~*.\u2022])\1{2,}|^[|*#=~_\-\u2022<>\u00AB\u00BB]+\s.*\s[|*#=~_\-\u2022<>\u00AB\u00BB]+$|^[^\p{L}\p{N}]+$/u;
+const SEPARATOR_BASE =
+  "[\\u2500-\\u27BF]|([#=\\-_~*.\\u2022])\\1{2,}|^[|*#=~_\\-\\u2022<>\\u00AB\\u00BB]+\\s.*\\s[|*#=~_\\-\\u2022<>\\u00AB\\u00BB]+$";
+const SEPARATOR_RE = unicodeRegExp(
+  `${SEPARATOR_BASE}|^[^\\p{L}\\p{N}]+$`,
+  "u",
+  new RegExp(
+    `${SEPARATOR_BASE}|^[^0-9A-Za-z\\u00C0-\\u024F\\u0370-\\u04FF\\u0590-\\u06FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF]+$`
+  )
+);
 export function isSeparatorName(name) {
   return SEPARATOR_RE.test(String(name ?? "").trim());
 }

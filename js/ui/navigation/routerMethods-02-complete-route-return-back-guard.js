@@ -1,5 +1,12 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./router.js";
+import { startSidebarExitTransition } from "./sidebarExitTransition.js";
+
+function notifyRouteChanged() {
+  if (typeof globalThis.dispatchEvent === "function" && typeof Event === "function") {
+    globalThis.dispatchEvent(new Event("nuvio-route-changed"));
+  }
+}
 
 export function createRouterMethods02() {
   const {
@@ -140,6 +147,10 @@ export function createRouterMethods02() {
       const fromHistory = Boolean(options?.fromHistory);
       const skipStackPush = Boolean(options?.skipStackPush);
       const replaceHistory = Boolean(options?.replaceHistory);
+      // Android popUpTo(previous, inclusive): the current route is replaced in
+      // history instead of staying underneath, so Back reaches the destination
+      // below it.
+      const dropCurrentRoute = Boolean(options?.dropCurrentRoute);
       const targetParams = params || {};
 
       let Screen = this.routes[routeName];
@@ -171,7 +182,10 @@ export function createRouterMethods02() {
 
       // Cleanup current
       const previousRoute = this.current;
-      const shouldSkipPush = skipStackPush || NON_BACKSTACK_ROUTES.has(previousRoute);
+      if (this.current && this.current !== routeName) {
+        startSidebarExitTransition(this.routes[this.current]?.container, this.current, routeName);
+      }
+      const shouldSkipPush = skipStackPush || dropCurrentRoute || NON_BACKSTACK_ROUTES.has(previousRoute);
       try {
         if (this.current && this.current !== routeName) {
           this.captureCurrentRouteState();
@@ -194,6 +208,7 @@ export function createRouterMethods02() {
 
         this.current = routeName;
         this.currentParams = targetParams;
+        notifyRouteChanged();
         const navigationContext = this.resolveNavigationContext(routeName, this.currentParams, {
           ...options,
           previousRoute
@@ -225,16 +240,23 @@ export function createRouterMethods02() {
           // Test fixtures build `internals` by hand and may omit the timing hook.
           markBootTiming?.(`first-route:${routeName}`);
         }
-        bootGuard.ready();
+        bootGuard.ready(routeName === "home" && Screen.isInitialHomeLoading);
       }
 
       if (window?.history && typeof window.history.pushState === "function") {
         const state = {
           route: this.current,
           params: this.currentParams,
-          // Same-route replace (IPTV CH+/CH- zap) keeps the entry's real predecessor,
-          // otherwise popToExistingRoute() sees "player" and refuses the history pop.
-          previousRoute: (replaceHistory && previousRoute === routeName ? window.history.state?.previousRoute : previousRoute) || null
+          // A dropped route is not in history anymore, so the entry left below
+          // this one is the new stack top. Same-route replace (IPTV CH+/CH- zap)
+          // keeps the entry's real predecessor, otherwise popToExistingRoute()
+          // sees "player" and refuses the history pop.
+          previousRoute:
+            (dropCurrentRoute
+              ? getStackEntryRoute(this.stack[this.stack.length - 1])
+              : replaceHistory && previousRoute === routeName
+                ? window.history.state?.previousRoute
+                : previousRoute) || null
         };
         if (!this.historyInitialized) {
           if (Platform.isWebOS() && this.current !== "home" && !NON_BACKSTACK_ROUTES.has(this.current)) {
